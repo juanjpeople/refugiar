@@ -13,9 +13,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Una tanda = un PR = un deploy. Lo pedido se termina entero en ese PR, sin partirlo en PRs chicos.
 - Preferencia persistente del dueño: agrupar también los ajustes de recetas, inventario y Android que se sumen durante la tanda en el mismo PR abierto. Evitar PRs y deploys adicionales porque consumen presupuesto. No habilitar previews ni builds automáticos de ramas secundarias; no se usan. Si se pide dividir una tanda, advertir primero el impacto en builds/deploys.
 - Ramas `feat/…` o `fix/…`. Nunca `claude/…`.
-- El dueño prueba en la UI. No sumar tests extra ni correr navegadores (Playwright, capturas) desde el
-  agente. Los checks que ya existen (`npm run check`, recorrido de la API) se corren, y se actualizan
-  si el cambio los deja desactualizados.
+- El dueño prueba en la UI. Priorizar las mejoras de código y de experiencia. Agregar un test
+  solo cuando cubra un riesgo concreto que los controles existentes dejan sin cubrir y su
+  beneficio justifique mantenerlo. Por defecto se aprovecha lo que ya existe. El agente no
+  corre navegadores (Playwright, capturas). Respetar cuando el dueño pida omitir pruebas en
+  una tanda.
 - El PR que cierra algo lo anota en `ROADMAP.md` (✅ Hecho) y actualiza la página de esa funcionalidad.
 
 ## Costos y servicios externos

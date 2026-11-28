@@ -46,7 +46,7 @@ test("lo que se consume entra en 'Para revisar', se suma a la lista y al comprar
   await expect(page.getByRole("checkbox", { name: "Marcar Leche como comprado" })).toBeVisible();
 
   await page.getByRole("checkbox", { name: "Marcar Leche como comprado" }).click();
-  await expect(page.getByText("+1 al inventario")).toBeVisible();
+  await expect(page.getByText("+1 unidad al inventario")).toBeVisible();
   await expect(page.getByText("Nada para revisar")).toBeVisible();
 });
 

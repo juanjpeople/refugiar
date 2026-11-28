@@ -593,7 +593,7 @@ function RowItem({ row, currency, targets }: { row: ShoppingRow; currency: Curre
               {done && !row.inventoryItemId && canManage && canStore && <Button size="small" onClick={() => setStoring(true)}>{t("shopping.store.action")}</Button>}
               {done && !!row.restocked && (
                 <Typography.Text style={{ fontSize: "inherit", color: token.colorSuccessText }}>
-                  {t("shopping.list.restocked", { amount: row.restocked })}
+                  {t("shopping.list.restocked", { amount: formatQuantity(t, row.restocked, row.unit, format.number) })}
                 </Typography.Text>
               )}
             </Flex>

@@ -4,6 +4,7 @@
  */
 import { INVENTORY_LIMITS, isUnit, type InventoryItem, type Unit } from "@/features/inventory/domain";
 import { convertQuantity, isMeasuredUnit, normalizeUnit, roundQuantity } from "@/features/inventory/quantity";
+import type { ShoppingListItem } from "@/features/shopping/domain";
 import { ValidationError } from "@/lib/errors";
 import { isPrivacy, type Privacy } from "@/lib/sync/scope";
 
@@ -245,6 +246,18 @@ export function averageRating(ratings: (number | undefined)[]): { average: numbe
 
 /** Identidad estable durante la revisión, aunque cambie el orden de la receta. */
 export const ingredientCheckKey = (check: IngredientCheck) => JSON.stringify([check.ingredient.itemId ?? "", check.ingredient.name, check.ingredient.unit]);
+
+export function shoppingAmounts(check: IngredientCheck, pending: Pick<ShoppingListItem, "unit" | "inventoryItemId" | "quantity" | "name">[], useStock: boolean) {
+  const { item, ingredient } = check;
+  const unit = item?.unit ?? ingredient.unit;
+  const onList = pending.filter(entry =>
+    entry.unit === unit && (item ? entry.inventoryItemId === item.id :
+      !entry.inventoryItemId && normalizeIngredient(entry.name) === normalizeIngredient(ingredient.name))
+  ).reduce((sum, entry) => sum + entry.quantity, 0);
+  const available = useStock ? check.have : undefined;
+  const add = Math.max(0, roundQuantity(check.needed - (available ?? 0) - onList));
+  return { onList, available, add, unit };
+}
 
 export interface RecipeShareLabels {
   minutes: (count: number) => string;

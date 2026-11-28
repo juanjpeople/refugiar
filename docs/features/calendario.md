@@ -36,3 +36,5 @@ Validación pendiente en teléfono real: conceder/revocar permiso, matar/reabrir
 ## ✅ Hecho — compartir una ocurrencia
 
 Desde un evento se comparte la ocurrencia elegida, con título, fecha y horario; notas optativas. La ficha excluye participantes y datos escolares. Quien recibe puede guardar un evento independiente, privado por defecto, sin repetición ni recordatorios, o descargar un `.ics`. Las fechas de todo el día se conservan como fechas; los horarios mantienen el instante y la ficha muestra la zona de origen. [Flujo y revisión](compartir.md).
+
+El rótulo de los feriados sigue el idioma del perfil. El calendario conserva la fecha civil del lugar elegido.

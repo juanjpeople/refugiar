@@ -39,3 +39,5 @@ La migración 17 se ejecuta únicamente en las bases aisladas demo/pruebas. Cons
 - Sin reserva efectiva de stock ni asignación automática de compras a consumos.
 - Los proyectos compartidos siguen siendo copias de sólo lectura; la colaboración de marcas se limita a listas de compras. No hay autenticación por destinatario.
 - Para compartir archivos grandes hace falta diseñar cuota y acceso revocable de objetos separados; no se abre el almacenamiento privado de la casa.
+
+Las fechas de fotos y vencimientos del panel de proyectos compartidos siguen el idioma del perfil.

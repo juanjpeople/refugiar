@@ -9,7 +9,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { RequirePermission } from "@/components/auth/RequirePermission";
 import { Reveal } from "@/components/motion";
-import { Callout, CameraViewport, EmptyState, IconTile, ListRow, PageHeader, SectionHeader, StockTag, type CameraDetection } from "@/components/ui";
+import { StorageGuide, Callout, CameraViewport, EmptyState, IconTile, ListRow, PageHeader, SectionHeader, StockTag, type CameraDetection } from "@/components/ui";
 import { formatQuantity } from "@/features/inventory/format";
 import { getStockStatus } from "@/features/inventory/domain";
 import { useHydrated } from "@/hooks/useHydrated";
@@ -199,6 +199,10 @@ function CameraInventoryView({ initialMode }: { initialMode: CameraMode }) {
       <Col xs={24} lg={10}>
         <Reveal delay={0.15}>
           {mode === "qr" ? <Card>
+            {!camera.active && <details style={{ marginBottom: token.margin }}>
+              <summary>{t("labels.guide.help")}</summary>
+              <StorageGuide mode="codes" />
+            </details>}
             <SectionHeader icon={ScanLine} title={t("scan.manual")} description={t("camera.manualHint")} />
             <Space.Compact style={{ width: "100%" }}>
               <Input aria-label={t("storage.code")} value={manual} onChange={(event) => setManual(event.target.value)} onPressEnter={openManual} placeholder={t("scan.manualPlaceholder")} maxLength={STORAGE_LIMITS.codeLength} style={{ fontFamily: "var(--font-geist-mono)", textTransform: "uppercase" }} />

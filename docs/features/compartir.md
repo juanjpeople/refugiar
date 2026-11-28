@@ -162,3 +162,5 @@ del dueño. El dueño autorizó publicar al terminar las verificaciones técnica
 Entrega: una rama, un PR y un despliegue productivo autorizado por el dueño. Aplicar la
 migración D1 antes de servir el Worker nuevo mediante el flujo de publicación
 existente. No habilitar previews ni builds de ramas adicionales.
+
+Las vistas previas y los textos para compartir usan el idioma del perfil para fechas, cantidades e importes. El evento conserva su zona horaria y cada importe conserva su moneda.

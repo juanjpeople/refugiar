@@ -1,3 +1,4 @@
+import { getTranslator } from "@/i18n/translate";
 import Holidays from "date-holidays";
 import type { Locale } from "@/i18n/config";
 import type { Occurrence } from "./domain";
@@ -9,6 +10,7 @@ export const HOLIDAY_DATA_VERSION = "3.37.0";
 
 export function holidayOccurrences(location: CalendarPreferences, from: number, to: number, locale: Locale): Occurrence[] {
   if (!location.country || !holidayCatalog.getCountries()[location.country]) return [];
+  const t = getTranslator(locale);
   const calendar = new Holidays({ country: location.country, state: location.state || undefined, region: location.region || undefined }, { languages: [locale, "en"], types: ["public"] });
   const out: Occurrence[] = [];
   for (let year = new Date(from).getFullYear() - 1; year <= new Date(to).getFullYear(); year++) {
@@ -22,7 +24,7 @@ export function holidayOccurrences(location: CalendarPreferences, from: number, 
       const exclusive = new Date(end); exclusive.setDate(exclusive.getDate() + 1);
       if (start.getTime() >= to || exclusive.getTime() <= from) continue;
       out.push({ key: `holiday:${location.country}:${location.state}:${location.region}:${holiday.date}:${holiday.rule}`, start: start.getTime(), end: end.getTime(), allDay: true,
-        title: `${locale === "es" ? "Feriado" : "Holiday"}: ${holiday.name}`, color: "volcano", participantIds: [], event: null, holiday: true });
+        title: t("calendar.holidayTitle", { name: holiday.name }), color: "volcano", participantIds: [], event: null, holiday: true });
     }
   }
   return out;

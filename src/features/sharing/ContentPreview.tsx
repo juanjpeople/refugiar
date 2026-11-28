@@ -2,6 +2,7 @@
 /* eslint-disable @next/next/no-img-element -- bounded, validated raster bytes; no remote optimizer. */
 import { App, Button, Checkbox, Flex, Tag, Typography, theme } from "antd";
 import { useMemo } from "react";
+import { formatQuantity } from "@/features/inventory/format";
 import { ShareCard } from "@/components/ui";
 import { useI18n } from "@/i18n";
 import { downloadBlob } from "@/lib/download";
@@ -21,7 +22,7 @@ export function ContentPreview({
   onCheck?: (item: ShareMark, checked: boolean) => void;
   busy?: boolean;
 }) {
-  const { t } = useI18n(),
+  const { t, format } = useI18n(),
     { token } = theme.useToken();
   return (
     <ShareCard title={sharedName(content)}>
@@ -46,14 +47,14 @@ export function ContentPreview({
                   checked={item.bought || mark.checked}
                   onChange={(event) => onCheck?.(mark, event.target.checked)}
                 >
-                  {item.name} · {item.quantity} {item.unit}
+                  {item.name} · {formatQuantity(t, item.quantity, item.unit, format.number)}
                 </Checkbox>
                 {(mark.received || item.bought) && (
                   <Tag>{t("sharing.received")}</Tag>
                 )}
                 {item.estimateCents !== undefined && (
                   <Typography.Text type="secondary">
-                    {content.currency} {(item.estimateCents / 100).toFixed(2)}
+                    {format.money(item.estimateCents, content.currency)}
                   </Typography.Text>
                 )}
               </Flex>
@@ -62,7 +63,7 @@ export function ContentPreview({
         </Flex>
       ) : (
         <Typography.Paragraph style={{ whiteSpace: "pre-wrap", margin: 0 }}>
-          {contentText(content, t).split("\n").slice(1).join("\n")}
+          {contentText(content, t, format).split("\n").slice(1).join("\n")}
         </Typography.Paragraph>
       )}
       {content.attachments.map((file, index) => (

@@ -5,7 +5,7 @@ import { AnimatePresence } from "framer-motion";
 import { Boxes, Camera, ClipboardList, EllipsisVertical, ExternalLink, Layers, ListPlus, NotebookPen, PackageMinus, PackageOpen, Pencil, Plus, QrCode, ScanLine, Search, ShoppingCart, Trash2, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Reveal } from "@/components/motion";
-import { CameraViewport, EmptyState, IconTile, ListRow, PageHeader, PathCrumbs, PlaceChip, QuantityStepper, RoomFloor, SectionHeader, StockTag, ViewSwitcher, type CameraDetection } from "@/components/ui";
+import { StorageGuide, CameraViewport, EmptyState, IconTile, ListRow, PageHeader, PathCrumbs, PlaceChip, QuantityStepper, RoomFloor, SectionHeader, StockTag, ViewSwitcher, type CameraDetection } from "@/components/ui";
 import type { CatalogCategory } from "@/features/inventory/catalog";
 import { CATEGORY_APPEARANCE } from "@/features/inventory/catalog-appearance";
 import { getStockStatus, isUnit } from "@/features/inventory/domain";
@@ -597,6 +597,8 @@ const { inventoryView } = usePreferences();
 <CameraViewport videoRef={videoRef} active={active} detections={bubbles} controls={<CameraControls … />} />
 `}
     >
+      <StorageGuide mode="labels" />
+      <StorageGuide mode="codes" />
       <FlowFrame<Step>
         steps={[
           { value: "inventory", label: "1 · Inventario" },

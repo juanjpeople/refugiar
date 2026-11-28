@@ -38,3 +38,5 @@ El interruptor **Modo Súper** en Compras organiza la lista activa por pasillos 
 - Clasificación heurística instantánea por el nombre del ítem o del producto vinculado en el inventario.
 - Barra adhesiva superior que resume en vivo el progreso ("Comprados: X de Y") y el monto total estimado que llevás en el changuito.
 - Al tildar un producto, pasa a la sección "En el changuito" con animación fluida, conservando su categoría e importe acumulado.
+
+Al guardar una compra, la fila muestra cuánto se repuso con su unidad y, si está disponible, el lugar del producto vinculado. La cantidad se lee en el idioma del perfil.
