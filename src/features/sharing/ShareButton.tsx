@@ -109,7 +109,7 @@ export function ShareButton({
     setLink("");
   }
   const text = content
-    ? shareMessage(content, t, options.full, options.link ? link : "")
+    ? shareMessage(content, t, format, options.full, options.link ? link : "")
     : "";
   const ready = !!content && (!options.link || !!link);
   const longText = encodeURIComponent(text).length > 6000;

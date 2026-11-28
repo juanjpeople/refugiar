@@ -18,7 +18,7 @@ import { db } from "@/lib/db";
 import { NotFoundError, ValidationError } from "@/lib/errors";
 import { canSee } from "@/lib/sync/scope";
 import { createId } from "@/lib/id";
-import { checkAvailability, ingredientCheckKey, normalizeIngredient, parseRecipe, RECIPE_LIMITS, type RecipeInput, type AvailabilityReport } from "./domain";
+import { checkAvailability, shoppingAmounts, ingredientCheckKey, normalizeIngredient, parseRecipe, RECIPE_LIMITS, type RecipeInput, type AvailabilityReport } from "./domain";
 import { RECIPE_PACKS } from "./packs";
 
 async function getRecipe(id: string) {
@@ -134,7 +134,7 @@ export async function cookRecipe(actor: Actor | null, id: string, servings: numb
 }
 
 /** Anota en la lista lo que falta para cocinarla (incluye ingredientes sin vínculo confirmados por la persona). */
-export async function addMissingToList(actor: Actor | null, id: string, servings: number, selected?: string[]) {
+export async function addMissingToList(actor: Actor | null, id: string, servings: number, selected?: string[], useStock = true) {
   assertCan(actor, "shopping.manage");
   if (!Number.isInteger(servings) || servings < 1 || servings > RECIPE_LIMITS.maxServings) throw new ValidationError("errors.validation.servingsInvalid");
   let added = 0;
@@ -143,23 +143,21 @@ export async function addMissingToList(actor: Actor | null, id: string, servings
     const itemIds = recipe.ingredients.flatMap((ingredient) => (ingredient.itemId ? [ingredient.itemId] : []));
     const items = new Map((await db.inventory.bulkGet(itemIds)).flatMap((item) => (item ? [[item.id, item] as const] : [])));
     const report = checkAvailability(recipe, items, servings);
-    added = await addReportMissingWithin(actor, report, selected);
+    added = await addReportMissingWithin(actor, report, selected, useStock);
   });
   await pruneActivity();
   return added;
 }
 
 /** Reutilizado por una receta y el menú semanal, dentro de la transacción de compras. */
-export async function addReportMissingWithin(actor: Actor, report: AvailabilityReport, selected?: string[]) {
+export async function addReportMissingWithin(actor: Actor, report: AvailabilityReport, selected?: string[], useStock = true) {
   let added = 0;
   const pending = await db.shoppingList.where("[listId+status]").equals([HOME_LIST_ID, "pending"]).toArray();
-  const candidates = report.checks.filter((check) => check.state !== "ok" && (selected ? selected.includes(ingredientCheckKey(check)) : check.state !== "unlinked"));
+  const candidates = report.checks.filter((check) => (!useStock || check.state !== "ok") && (selected ? selected.includes(ingredientCheckKey(check)) : check.state !== "unlinked"));
   for (const check of candidates) {
     const item = check.item;
     const name = item?.name ?? check.ingredient.name;
-    const unit = item?.unit ?? check.ingredient.unit;
-    const already = pending.filter((entry) => entry.unit === unit && (item ? entry.inventoryItemId === item.id : !entry.inventoryItemId && normalizeIngredient(entry.name) === normalizeIngredient(name))).reduce((sum, entry) => sum + entry.quantity, 0);
-    const quantity = roundQuantity(check.needed - (check.have ?? 0) - already);
+    const { unit, add: quantity } = shoppingAmounts(check, pending, useStock);
     if (quantity <= 0) continue;
     await addToListWithin(actor, { name, quantity, unit, inventoryItemId: item?.id });
     added++;

@@ -1,14 +1,20 @@
+import { formatQuantity } from "@/features/inventory/format";
+import type { Formatters } from "@/i18n/format";
 import type { Translator } from "@/i18n/translate";
 import { sharedName, type SharedContentV1, type SharedRecipe } from "./domain";
 
-export function contentText(content: SharedContentV1, t: Translator): string {
+export function contentText(content: SharedContentV1, t: Translator, format: Formatters): string {
+  const civilDate = (day: string) => {
+    const date = new Date(`${day}T12:00:00`);
+    return Number.isFinite(date.getTime()) ? format.date(date) : day;
+  };
   const recipe = (r: SharedRecipe) =>
     [
       r.name,
       `${t("sharing.servings", { count: r.servings })} · ${t("sharing.minutes", { count: r.minutes })}`,
       ...r.tags.map((tag) => t(`recipes.tags.${tag}`)),
       t("sharing.ingredients"),
-      ...r.ingredients.map((i) => `• ${i.quantity} ${i.unit} · ${i.name}`),
+      ...r.ingredients.map((i) => `• ${formatQuantity(t, i.quantity, i.unit, format.number)} · ${i.name}`),
       t("sharing.steps"),
       ...r.steps.map(
         (s, i) =>
@@ -21,15 +27,15 @@ export function contentText(content: SharedContentV1, t: Translator): string {
       content.name,
       ...content.items.map(
         (item) =>
-          `${item.bought ? "☑" : "☐"} ${item.quantity} ${item.unit} · ${item.name}${item.estimateCents !== undefined ? ` · ${content.currency} ${(item.estimateCents / 100).toFixed(2)}` : ""}`,
+          `${item.bought ? "☑" : "☐"} ${formatQuantity(t, item.quantity, item.unit, format.number)} · ${item.name}${item.estimateCents !== undefined ? ` · ${format.money(item.estimateCents, content.currency)}` : ""}`,
       ),
     ].join("\n");
   if (content.kind === "event")
     return [
       content.name,
       content.allDay
-        ? `${content.startDate} – ${content.endDate} · ${t("sharing.allDay")}`
-        : `${new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short", timeZone: content.timeZone }).format(content.start)} – ${new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short", timeZone: content.timeZone }).format(content.end)}`,
+        ? `${civilDate(content.startDate)} – ${civilDate(content.endDate)} · ${t("sharing.allDay")}`
+        : `${format.date(content.start, { dateStyle: "medium", timeStyle: "short", timeZone: content.timeZone })} – ${format.date(content.end, { dateStyle: "medium", timeStyle: "short", timeZone: content.timeZone })}`,
       t("sharing.timezone", { zone: content.timeZone }),
       content.notes,
     ]
@@ -44,14 +50,14 @@ export function contentText(content: SharedContentV1, t: Translator): string {
       t("sharing.materials"),
       ...content.materials.map(
         (item) =>
-          `• ${item.quantity} ${item.unit} · ${item.name}${item.costCents !== undefined ? ` · ${content.currency} ${(item.costCents / 100).toFixed(2)}` : ""}`,
+          `• ${formatQuantity(t, item.quantity, item.unit, format.number)} · ${item.name}${item.costCents !== undefined ? ` · ${format.money(item.costCents, content.currency)}` : ""}`,
       ),
       content.budgetCents !== undefined
-        ? `${t("sharing.costs")}: ${content.currency} ${(content.budgetCents / 100).toFixed(2)}`
+        ? `${t("sharing.costs")}: ${format.money(content.budgetCents, content.currency)}`
         : "",
       ...content.expenses.map(
         (e) =>
-          `${e.label} · ${content.currency} ${(e.cents / 100).toFixed(2)} · ${e.date}`,
+          `${e.label} · ${format.money(e.cents, content.currency)} · ${civilDate(e.date)}`,
       ),
       ...content.journal.map((note) => note.text),
       content.outcome,
@@ -64,11 +70,11 @@ export function contentText(content: SharedContentV1, t: Translator): string {
       .join("\n");
   return [
     content.name,
-    content.week,
+    civilDate(content.week),
     ...content.meals.map((meal) => {
       const date = new Date(`${content.week}T12:00:00`);
       date.setDate(date.getDate() + meal.day);
-      return `${date.toLocaleDateString()} · ${content.recipes[meal.recipe].name} · ${t("sharing.servings", { count: meal.servings })}`;
+      return `${format.date(date)} · ${content.recipes[meal.recipe].name} · ${t("sharing.servings", { count: meal.servings })}`;
     }),
     ...content.recipes.map(recipe),
   ].join("\n\n");
@@ -76,11 +82,12 @@ export function contentText(content: SharedContentV1, t: Translator): string {
 export function shareMessage(
   content: SharedContentV1,
   t: Translator,
+  format: Formatters,
   full: boolean,
   link = "",
 ) {
   return [
-    full ? contentText(content, t) : sharedName(content),
+    full ? contentText(content, t, format) : sharedName(content),
     t(link ? "sharing.summary" : "sharing.summaryText", {
       kind: t(`sharing.kinds.${content.kind}`),
     }),

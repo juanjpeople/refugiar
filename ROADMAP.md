@@ -11,6 +11,59 @@ Play Store sigue en pausa hasta que la app sea usable de punta a punta (2026-10-
 
 ## Abierto
 
+### Revisión de la experiencia de casa (implementada, pendiente de prueba en la casa)
+
+La primera tanda toma dos tareas de punta a punta. En el taller, pegar una etiqueta y volver
+a encontrar el cajón. En la cocina, pasar un faltante de una receta a Compras y guardar lo
+comprado. El taller pone a prueba los dibujos y el vocabulario. La cocina pone a prueba los
+nombres, las cantidades y la continuidad entre pantallas. Los pasos siguientes entran en el
+mismo PR de implementación y se publican juntos.
+
+1. **Relevar los recorridos.** Partir de [MAPA](docs/MAPA.md) y del registro de rutas.
+   Para cada paso del taller y la cocina, anotar en el PR qué quiere hacer la persona, qué
+   palabra ve, qué componente se usa y a dónde llega. Incluir la primera visita, la vuelta
+   con datos y el error recuperable. Marcar cada hallazgo como observado en código o en uso.
+   Localizar también dónde se repite el mismo patrón en las demás secciones.
+2. **Acordar los conceptos y la voz.** Ampliar «Voz y textos» en `/design` con los términos
+   en español e inglés, su significado y un ejemplo. Probar la jerarquía Lugar › Mueble ›
+   Caja › Cosa con «Taller › Armario › Cajón azul › Pinza». Distinguir la etiqueta de una
+   caja del código que trae un producto. En cocina, precisar cuándo algo falta, cuándo ya
+   está en la lista y cuándo se guardó. Revisar botones, confirmaciones, vacíos y errores
+   en contexto. Usar voseo y nombrar el resultado. Ejemplos propuestos para un botón:
+   «Abrí la caja» y «Sumá a Compras». Si falla una lectura, «Probá de nuevo con la etiqueta
+   de la caja». Quitar felicitaciones automáticas y frases que repiten el título.
+3. **Verificar qué conviene compartir.** Cruzar los usos de cada recorrido con los exports
+   de `src/components/ui`, sus ejemplos y los patrones locales. Empezar por cabeceras
+   (`PageHeader`, `PanelHeader`, `SectionHeader`, `SectionTitle`), estados y cantidades.
+   Registrar para cada coincidencia si corresponde reutilizar la pieza, ajustar una variante
+   o conservar comportamientos distintos. Antes de sustituir una pieza, revisar sus llamadas,
+   jerarquía de títulos, foco, acciones y estados. Mostrar la pieza y sus variantes en un
+   `DemoBlock` antes de aplicarlas. Usar tokens para color, tamaño y radio, y el movimiento
+   compartido. Comprobar lectura en modo oscuro, letra grande, móvil y movimiento reducido.
+4. **Probar el lenguaje de los dibujos en Inventario.** Preparar en `/design` una secuencia
+   de etiqueta en blanco (pegar, escanear, asociar) y dos escenas para elegir entre abrir
+   una caja y cargar un envase. Reusar de Emergencias el marco y los trazos que efectivamente
+   compartan. Mantener cada escena junto a su sección. El nombre de la acción debe alcanzar
+   para usarla con lector de pantalla. Conservar la cámara despejada y los dibujos disponibles
+   sin conexión. En cocina, mostrar la cantidad necesaria, la disponible y la ya pendiente.
+5. **Revisar ambos idiomas en el mismo cambio.** Pasar las frases visibles y accesibles por
+   `t()` y las fechas e importes por los formateadores del idioma elegido. Hay puntos concretos
+   para corregir: el prefijo de feriado en `calendar/holidays.ts` y las fechas que toman el
+   idioma del dispositivo en `sharing/format.ts` y `ProjectSharing.tsx`. Conservar la moneda
+   del registro. Revisar plurales con 0, 1 y varias unidades, decimales, nombres largos,
+   etiquetas impresas y textos compartidos. Leer el inglés como instrucciones completas.
+6. **Cerrar con tareas reales.** Juanjo prueba desde la casa demo como Administrador en
+   `/design` y después hace los dos recorridos en la UI. La etiqueta debe reabrir el cajón
+   correcto. En cocina debe poder anticipar cuánto se sumará, ver qué ya estaba pedido y
+   reconocer dónde quedó la compra. Repetir el cambio de idioma con una configuración del
+   dispositivo distinta y revisar que la fecha sea legible y la cantidad conserve su valor.
+   Actualizar las páginas de las secciones tocadas y marcar aquí lo que se haya completado.
+
+**Orden para ampliar la revisión.** Después de la prueba, priorizar por errores observados y
+frecuencia de uso. Revisar primero los avisos de Escuela, Mascotas y Proyectos que llevan al
+Calendario. Seguir con Familia, Privacidad y Compartir en los pasos donde cambia quién puede
+ver un dato. Revisar Inicio y la búsqueda con los nombres que hayan funcionado en esos recorridos.
+
 ### Necesita a Juanjo
 
 - [ ] Probar en la UI y mergear el PR #109 (Emergencias, avisos de Android, seguridad y este orden).
@@ -61,6 +114,8 @@ Play Store sigue en pausa hasta que la app sea usable de punta a punta (2026-10-
 | Finanzas, votaciones, suscripciones y cobro, multimedia (Jellyfin/Plex) | Fuera de foco. No sumar código. |
 
 ## Historial
+
+✅ Hecho el 2026-11-28. Guías ilustradas de etiquetas y códigos en Inventario, revisión común de faltantes para receta y menú semanal, vocabulario en Design y formatos regionales en Compartir, Proyectos, Compras y Calendario. Falta la prueba del dueño con una etiqueta física y una compra.
 
 | **Versión / Hito** | **Alcance técnico implementado** | **Estado CI** |
 |---|---|---|

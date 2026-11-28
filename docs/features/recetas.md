@@ -73,3 +73,5 @@ La demo tiene 95 productos, recetas, escuela, calendario, comentarios y herramie
 ## ✅ Hecho — compartir recetas y menú semanal
 
 El botón Compartir permite revisar texto breve/completo o publicar una ficha sin abrir la casa. Incluye ingredientes, pasos, temporizadores, porciones y etiquetas; las fotos se seleccionan expresamente. Importar crea una receta independiente, privada por defecto y sin vínculos al inventario original. En el menú se elige la semana de destino y cada receta incluida se copia una sola vez. Repetir una importación no duplica datos salvo que se elija Guardar otra copia. [Flujo, cuotas y revisión](compartir.md).
+
+La revisión de compras de una receta y del menú semanal muestra cuánto necesitás, cuánto hay en inventario cuando se conoce y cuánto ya está en la lista de la casa. Solo se suma la diferencia. En modo recetario simple se toma la cantidad de la receta y se descuenta lo ya pedido.

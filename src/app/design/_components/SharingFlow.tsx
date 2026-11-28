@@ -6,7 +6,7 @@ import {
   ShareOptions,
   type ShareOptionsValue,
 } from "@/components/ui";
-import { useT } from "@/i18n";
+import { useI18n } from "@/i18n";
 import type { Privacy } from "@/lib/sync/scope";
 import { ContentPreview } from "@/features/sharing/ContentPreview";
 import {
@@ -80,7 +80,7 @@ const examples: Record<ShareKind, SharedContentV1> = {
 };
 
 export function SharingFlow() {
-  const t = useT(),
+  const { t, format } = useI18n(),
     { token } = theme.useToken();
   const [value, setValue] = useState<ShareOptionsValue>({
     link: true,
@@ -127,7 +127,7 @@ export function SharingFlow() {
           }
         />
         <Typography.Paragraph style={{ whiteSpace: "pre-wrap" }}>
-          {shareMessage(content, t, value.full)}
+          {shareMessage(content, t, format, value.full)}
         </Typography.Paragraph>
         {kind === "shopping-list" && checked && !received && (
           <Button onClick={() => setReceived(true)}>

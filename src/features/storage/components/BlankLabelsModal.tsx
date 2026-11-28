@@ -3,6 +3,7 @@
 import { Button, Flex, InputNumber, Modal, Select, Typography, theme } from "antd";
 import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { StorageGuide } from "@/components/ui";
 import { useT } from "@/i18n";
 import { STORAGE_LIMITS } from "../domain";
 import { useFreeLabelCount, useStorageActions } from "../hooks";
@@ -55,6 +56,7 @@ export function BlankLabelsModal({ open, onClose, onReady }: { open: boolean; on
     >
       <Typography.Paragraph type="secondary">{t("labels.blank.text")}</Typography.Paragraph>
       <Flex vertical gap={token.marginXS}>
+        <StorageGuide mode="labels" />
         {rows.map((row, index) => (
           <Flex key={index} gap={token.marginXS} align="center" wrap>
             <InputNumber min={1} max={STORAGE_LIMITS.maxBlankLabels} value={row.count} onChange={(count) => update(index, { count: count ?? 1 })} aria-label={t("labels.blank.count")} style={{ width: 80 }} />

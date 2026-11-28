@@ -15,7 +15,8 @@ import { useState } from "react";
 import { Can } from "@/components/auth/Can";
 import { RequirePermission } from "@/components/auth/RequirePermission";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion";
-import { ReviewChecklist, EmptyState, QuantityStepper, LoadingSkeleton } from "@/components/ui";
+import { ShoppingReview } from "./ShoppingReview";
+import { EmptyState, QuantityStepper, LoadingSkeleton } from "@/components/ui";
 import { CommentsPanel } from "@/features/comments/components/CommentsPanel";
 import { useComments } from "@/features/comments/hooks";
 
@@ -27,7 +28,7 @@ import { SPRING } from "@/lib/motion";
 import { useTrackVisit } from "@/components/layout/useShell";
 import { recipeHref } from "@/lib/navigation/routes";
 import { usePageCrumbs } from "@/store/useBreadcrumbStore";
-import { averageRating, checkAvailability, formatRecipeShareText, ingredientCheckKey, RECIPE_LIMITS, type IngredientCheck, type IngredientState } from "../domain";
+import { averageRating, checkAvailability, formatRecipeShareText, RECIPE_LIMITS, type IngredientCheck, type IngredientState } from "../domain";
 import { useRecipe, useRecipeActions } from "../hooks";
 import { CookingMode } from "./CookingMode";
 import { CookModal } from "./CookModal";
@@ -134,7 +135,7 @@ export function RecipeView() {
   }
 
   const onAddMissing = async (selected: string[]) => {
-    const added = await addMissing(recipe.id, portions, selected);
+    const added = await addMissing(recipe.id, portions, selected, recipeStockLink);
     if (added !== null) message.success(t("recipes.missingAdded", { count: added }));
     return added !== null;
   };
@@ -280,7 +281,7 @@ export function RecipeView() {
         </Col>
       </Row>
 
-      {shopping && <ReviewChecklist title={t("recipes.review.title")} description={t("recipes.review.hint")} options={recipeStockLink ? report.checks.filter((check) => check.state !== "ok").map((check) => ({ value: ingredientCheckKey(check), label: `${check.ingredient.name} · ${formatQuantity(t, Math.max(0, check.needed - (check.have ?? 0)), check.ingredient.unit, format.number)}`, checked: check.state !== "unlinked" })) : report.checks.map((check) => ({ value: ingredientCheckKey(check), label: `${check.ingredient.name} · ${formatQuantity(t, check.needed, check.ingredient.unit, format.number)}`, checked: true }))} onConfirm={onAddMissing} onClose={() => setShopping(false)} />}
+      {shopping && <ShoppingReview report={report} useStock={recipeStockLink} title={t("recipes.review.title")} description={t("recipes.review.hint")} onConfirm={onAddMissing} onClose={() => setShopping(false)} />}
       {guided && <CookingMode key={`${recipe.id}:${portions}`} recipe={recipe} items={items} servings={portions} onClose={() => setGuided(false)} />}
       <CookModal open={cooking} recipe={recipe} items={items} servings={portions} onClose={() => setCooking(false)} />
     </RequirePermission>

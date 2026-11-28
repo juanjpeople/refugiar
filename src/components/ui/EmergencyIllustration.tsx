@@ -1,5 +1,6 @@
 "use client";
 
+import { IllustrationFrame } from "./IllustrationFrame";
 import { theme } from "antd";
 import { tint, type AppearanceColor } from "@/lib/appearance";
 
@@ -41,25 +42,9 @@ export function EmergencyIllustration({ kind, label }: EmergencyIllustrationProp
   const muted = token.colorTextSecondary;
   const surface = token.colorBgContainer;
   const subtle = token.colorFillAlter;
-  const border = token.colorBorderSecondary;
 
   return (
-    <svg
-      viewBox="0 0 240 132"
-      width="100%"
-      role={label ? "img" : undefined}
-      aria-label={label}
-      aria-hidden={label ? undefined : true}
-      style={{
-        display: "block",
-        maxWidth: 420,
-        borderRadius: token.borderRadiusLG,
-        background: accent.bg,
-        border: `1px solid ${border}`,
-      }}
-    >
-      <rect x="8" y="8" width="224" height="116" rx="10" fill={surface} opacity="0.76" />
-
+    <IllustrationFrame background={accent.bg} label={label}>
       {kind === "cpr" && (
         <g strokeLinecap="round" strokeLinejoin="round">
           <line x1="22" y1="102" x2="164" y2="102" stroke={ink} strokeWidth="3" />
@@ -183,6 +168,6 @@ export function EmergencyIllustration({ kind, label }: EmergencyIllustrationProp
           <line x1="191" y1="62" x2="191" y2="78" stroke={muted} strokeWidth="2.5" />
         </g>
       )}
-    </svg>
+    </IllustrationFrame>
   );
 }

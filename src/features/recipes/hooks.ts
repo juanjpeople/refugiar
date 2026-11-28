@@ -90,7 +90,7 @@ export function useRecipeActions() {
     setCover: (id: string, photoId: string | undefined) => run(() => setRecipeCover(user, id, photoId)),
     undoCook: (id: string) => run(() => undoCooking(user, id), t("activity.undone")),
     cook: (id: string, servings: number, consumptions: Consumption[], operationId?: string) => run(() => cookRecipe(user, id, servings, consumptions, operationId)),
-    addMissing: (id: string, servings: number, selected?: string[]) => run(() => addMissingToList(user, id, servings, selected)),
+    addMissing: (id: string, servings: number, selected?: string[], useStock = true) => run(() => addMissingToList(user, id, servings, selected, useStock)),
     duplicate: (id: string, newName?: string) => run(() => duplicateRecipe(user, id, newName), t("recipes.toast.duplicated")),
     importPack: (packId: string) => run(() => importRecipePack(user, packId)),
     importStarter: (recipeId: string) => run(() => importStarterRecipe(user, recipeId)),

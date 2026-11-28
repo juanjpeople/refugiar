@@ -13,7 +13,7 @@ import {
 import { usePhotos } from "@/features/media/hooks";
 import { getErrorMessage } from "@/lib/errors";
 import { useState } from "react";
-import { useT } from "@/i18n";
+import { useI18n } from "@/i18n";
 import { CLOUD_ENABLED } from "@/lib/cloud/api";
 import { useDeviceStore } from "@/store/useDeviceStore";
 import {
@@ -30,7 +30,7 @@ export function ProjectSharing({
   project: Project;
   totals: { spentCents: number; pendingCents: number };
 }) {
-  const t = useT(),
+  const { t, format } = useI18n(),
     { message } = App.useApp();
   const files = usePhotos("project", project.id);
   const mode = useDeviceStore((s) => s.mode);
@@ -137,7 +137,7 @@ export function ProjectSharing({
                     value: file.id,
                     label:
                       file.fileName ??
-                      `${t("projects.photo")} · ${new Date(file.createdAt).toLocaleDateString()}`,
+                      `${t("projects.photo")} · ${format.date(file.createdAt)}`,
                   }))}
                 />
               </Form.Item>
@@ -167,7 +167,7 @@ export function ProjectSharing({
               <Flex key={row.id} justify="space-between" align="center" wrap>
                 <Typography.Text>
                   {row.recipient} ·{" "}
-                  {new Date(row.expiresAt).toLocaleDateString()}
+                  {format.date(row.expiresAt)}
                 </Typography.Text>
                 <Button
                   danger

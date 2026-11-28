@@ -238,3 +238,5 @@ Qué medir en una prueba física:
 - Buscar frente a una estantería con varias etiquetas a la vez;
 - el recorrido completo inicio → recinto → contenedor → ficha → volver por la ruta;
 - el diagnóstico que muestra AR espacial.
+
+En Etiquetas en blanco, tres dibujos muestran cómo pegar la etiqueta, escanearla y elegir la caja. En la cámara, Escanear QR → «¿Qué código escaneo?» distingue la etiqueta de la caja del código de barras del envase. La ayuda se oculta al encender la cámara.

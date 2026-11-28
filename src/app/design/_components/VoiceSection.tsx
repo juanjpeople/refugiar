@@ -14,6 +14,10 @@ const RULES = [
   ["Cada opción dice qué implica", "Antes de elegir, la persona sabe qué crea, qué carga o qué cambia, con un ejemplo concreto. Si se puede deshacer, se dice dónde."],
   ["Errores que ayudan", "Qué pasó y qué hacer, en el mismo tono: 'Ingresá un nombre.' La misma frase para el mismo error en toda la app."],
   ["Cuatro palabras para guardar", "Lugar (Taller) › Mueble (Armario) › Caja (todo lo que va adentro: caja, cajón, estante) › Cosa (lo guardado, con o sin cantidad). Si no se sabe el nivel: mueble o caja. Lo que se anota sin contar es una anotación."],
+  ["La misma tarea en dos idiomas", "Lugar › Mueble › Caja › Cosa. Place › Furniture › Box › Item. Ejemplo: Taller › Armario › Cajón azul › Pinza."],
+  ["Dos códigos en el taller", "El QR identifica la caja. El código de barras identifica el envase. En inglés: box label y product barcode."],
+  ["Una compra tiene tres momentos", "Necesitás / Needed es la cantidad de la receta. En la lista / Already on the list ya está pedido. Sumar / Add es la diferencia que vas a comprar."],
+  ["Cabeceras según su alcance", "PageHeader abre la página. SectionHeader agrupa contenido y acciones. PanelHeader introduce un panel o paso. SectionTitle presenta una sección editorial de la portada."],
   ["Sin jerga técnica a la vista", "HTTPS, WebXR, IA, cifrado de extremo a extremo: en la ayuda o en Privacidad, no en el texto principal."],
 ] as const;
 

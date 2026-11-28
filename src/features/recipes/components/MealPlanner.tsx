@@ -6,7 +6,8 @@ import dayjs, { type Dayjs } from "dayjs";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, ShoppingCart, Sparkles } from "lucide-react";
-import { PageHeader, ReviewChecklist, WeeklyMenu } from "@/components/ui";
+import { ShoppingReview } from "./ShoppingReview";
+import { PageHeader, WeeklyMenu } from "@/components/ui";
 import { Reveal } from "@/components/motion";
 import { RequirePermission } from "@/components/auth/RequirePermission";
 import { useCurrentUser } from "@/lib/auth/session";
@@ -14,11 +15,10 @@ import { usePermission } from "@/lib/auth/hooks";
 import { getErrorMessage } from "@/lib/errors";
 import { recipeHref } from "@/lib/navigation/routes";
 import { useI18n } from "@/i18n";
-import { formatQuantity } from "@/features/inventory/format";
 import { useEventActions } from "@/features/calendar/hooks";
 import { useMembers } from "@/features/members/hooks";
 import { useRecipes } from "../hooks";
-import { ingredientCheckKey, RECIPE_LIMITS } from "../domain";
+import { RECIPE_LIMITS } from "../domain";
 import { addPlannedMissing, planMeal, plannedNeeds, plannedMeals, suggestWeeklyMenu, type MealSuggestion } from "../meal-plan";
 
 export function MealPlanner() {
@@ -228,15 +228,11 @@ export function MealPlanner() {
         </Form>
       </Modal>
       {review && report && (
-        <ReviewChecklist
+        <ShoppingReview
           title={t("meals.missing")}
           description={t("meals.hint")}
           onClose={() => setReview(false)}
-          options={report.checks.filter((check) => check.state !== "ok").map((check) => ({
-            value: ingredientCheckKey(check),
-            label: `${check.ingredient.name} · ${formatQuantity(t, Math.max(0, check.needed - (check.have ?? 0)), check.ingredient.unit, format.number)}`,
-            checked: check.state !== "unlinked",
-          }))}
+          report={report}
           onConfirm={async (selected) => {
             try {
               const count = await addPlannedMissing(user, from, to, selected);

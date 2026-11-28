@@ -11,8 +11,9 @@ import { AvailabilityTag, RatingBadge, RecipeCover } from "@/features/recipes/co
 import { CookForm } from "@/features/recipes/components/CookModal";
 import { RecipeCard } from "@/features/recipes/components/RecipesPage";
 import { IngredientRow, RecipeSteps } from "@/features/recipes/components/RecipeView";
-import { checkAvailability, ingredientCheckKey, rankRecipes, RECIPE_LIMITS, RECIPE_TAGS, type Recipe, type RecipeTag } from "@/features/recipes/domain";
+import { checkAvailability, shoppingAmounts, ingredientCheckKey, rankRecipes, RECIPE_LIMITS, RECIPE_TAGS, type Recipe, type RecipeTag } from "@/features/recipes/domain";
 import type { RecipeSummary } from "@/features/recipes/hooks";
+import { ShoppingReviewForm } from "@/features/recipes/components/ShoppingReview";
 import { useI18n } from "@/i18n";
 import { SPRING } from "@/lib/motion";
 import { DemoBlock, NoNavigate } from "./DemoBlock";
@@ -187,15 +188,19 @@ function DetailScreen({ id }: { id: string }) {
   const [done, setDone] = useState<Set<number>>(new Set());
   const [pantry, setPantry] = useState(PANTRY);
   const [reviewing, setReviewing] = useState(false);
-  const [shopping, setShopping] = useState<Set<string>>(new Set());
+  const [shopping, setShopping] = useState<Parameters<typeof ShoppingReviewForm>[0]["pending"]>([]);
   const [cooking, setCooking] = useState(false);
   const report = checkAvailability(current, pantry, portions);
 
   return (
     <>
-      {reviewing && <ReviewChecklist title={t("recipes.review.title")} description={t("recipes.review.hint")} options={report.checks.filter((check) => check.state !== "ok").map((check) => ({ value: ingredientCheckKey(check), label: check.ingredient.name, checked: check.state !== "unlinked" }))} onConfirm={async (selected) => {
-        message.success(t("recipes.missingAdded", { count: selected.filter((key) => !shopping.has(key)).length }));
-        setShopping(new Set([...shopping, ...selected]));
+      {reviewing && <ShoppingReviewForm title={t("recipes.review.title")} description={t("recipes.review.hint")} report={report} pending={shopping} onConfirm={async (selected) => {
+        const additions = report.checks.filter(check => selected.includes(ingredientCheckKey(check))).map(check => {
+          const { add, unit } = shoppingAmounts(check, shopping, true);
+          return { name: check.ingredient.name, unit, quantity: add, inventoryItemId: check.item?.id };
+        });
+        message.success(t("recipes.missingAdded", { count: additions.length }));
+        setShopping([...shopping, ...additions]);
         return true;
       }} onClose={() => setReviewing(false)} />}
       <Modal open={cooking} onCancel={() => setCooking(false)} footer={null} destroyOnHidden>
