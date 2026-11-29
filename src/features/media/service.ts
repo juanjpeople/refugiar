@@ -12,10 +12,11 @@ import { getSyncLink } from "@/lib/sync/middleware";
 import { newPhotoKey, queuePhotoDeletes } from "@/lib/sync/photos";
 import { PHOTO_LIMITS, type PhotoOwner } from "./domain";
 
-const MANAGE: Record<PhotoOwner, Permission> = { recipe: "recipes.manage", container: "storage.manage", project: "projects.manage", item: "inventory.adjust", emergency: "calendar.manage" };
+const MANAGE: Record<PhotoOwner, Permission> = { garden: "garden.manage", recipe: "recipes.manage", container: "storage.manage", project: "projects.manage", item: "inventory.adjust", emergency: "calendar.manage" };
 
 /** Comprime y guarda fotos. Devuelve los ids, en el mismo orden. */
 export async function addPhotos(actor: Actor | null, ownerType: PhotoOwner, ownerId: string, files: File[]) {
+  if (ownerType === "garden") throw new ValidationError("garden.invalid");
   assertCan(actor, MANAGE[ownerType]);
   const existing = await db.photos.where("[ownerType+ownerId]").equals([ownerType, ownerId]).count();
   if (existing + files.length > PHOTO_LIMITS.maxPerOwner) throw new ValidationError("errors.validation.tooManyPhotos", { max: PHOTO_LIMITS.maxPerOwner });
@@ -63,7 +64,7 @@ export async function deletePhoto(actor: Actor | null, id: string) {
   assertCan(actor, MANAGE[photo.ownerType]);
   if(photo.ownerType === "project") {const project=await db.projects.get(photo.ownerId);if(project&&!canSee(actor,project))throw new PermissionError("projects.manage");}
   await db.transaction("rw", db.photos, db.recipes, db.photoDeletes, async () => {
-    await queuePhotoDeletes([id]);
+    await queuePhotoDeletes([id], photo.gardener);
     await db.photos.delete(id);
     // Si era la portada, la receta se queda sin portada (o toma la siguiente foto).
     if (photo.ownerType === "recipe") {

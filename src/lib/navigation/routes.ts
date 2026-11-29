@@ -1,4 +1,5 @@
 import { Boxes, Dog, LifeBuoy, Printer, Ellipsis, CalendarDays, ChefHat, GraduationCap, HardHat, House, Images, ListChecks, MapPin, MessageSquare, Palette, ScanBarcode, ScanLine, Settings, ShieldCheck, ShoppingCart, Sparkles, Users, type LucideIcon } from "lucide-react";
+import { Sprout } from "lucide-react";
 import type { MessageKey } from "@/i18n/translate";
 import type { Permission } from "@/lib/auth/permissions";
 
@@ -38,6 +39,7 @@ export const APP_ROUTES: AppRoute[] = [
   { id: "mealPlan", href: "/recetas/semana", labelKey: "meals.title", icon: ChefHat, section: "main", parent: "recipes", hidden: true, permission: "recipes.view" },
   { id: "more", href: "/mas", labelKey: "nav.more", icon: Ellipsis, section: "system", hidden: true },
   { id: "home", href: "/", labelKey: "nav.routes.home", icon: House, section: "main" },
+  { id: "garden", href: "/huerta", labelKey: "garden.title", icon: Sprout, section: "main" },
   { id: "inventory", href: "/inventario", labelKey: "nav.routes.inventory", icon: Boxes, permission: "inventory.view", section: "main", width: "wide" },
   { id: "space", href: "/inventario/lugar", labelKey: "nav.routes.space", icon: MapPin, permission: "inventory.view", section: "main", parent: "inventory", hidden: true, needsId: true, width: "wide" },
   { id: "container", href: "/inventario/ver", labelKey: "nav.routes.container", icon: Boxes, permission: "inventory.view", section: "main", parent: "inventory", hidden: true, needsId: true, width: "wide" },

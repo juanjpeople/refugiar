@@ -1217,14 +1217,33 @@ async function photoAccess(c: Context<AppEnv>) {
   const member = await membership(c.env, householdId, user.id);
   if (!member) return { error: c.json({ error: "not-found" }, 404) };
   await touchHousehold(c.env, householdId);
-  return { user, member, householdId, photoId, variant: variant ?? "full" };
+  const gardener = c.req.query("gardener");
+  if (gardener !== undefined && !userId.safeParse(gardener).success) return { error: c.json({ error: "invalid" }, 400) };
+  return { user, member, householdId, gardener, photoId: gardener ? `garden/${gardener}/${photoId}` : photoId, variant: variant ?? "full" };
 }
+
+app.post("/households/:id/garden-helpers/:target", async (c) => {
+  const user = await requireUser(c);
+  if (!user) return c.json({ error: "unauthorized" }, 401);
+  const { id, target } = c.req.param();
+  if ((await membership(c.env, id, user.id))?.role !== "admin") return c.json({ error: "forbidden" }, 403);
+  const input = await c.req.json<{ enabled?: boolean }>().catch(() => null);
+  if (typeof input?.enabled !== "boolean") return c.json({ error: "invalid" }, 400);
+  const result = await c.env.DB.prepare("update memberships set garden_helper = ? where household_id = ? and user_id = ? and role = 'kid'")
+    .bind(Number(input.enabled), id, target).run();
+  return result.meta.changes ? c.json({ ok: true }) : c.json({ error: "not-found" }, 404);
+});
 
 app.put("/households/:id/photos/:photoId/:variant", async (c) => {
   const access = await photoAccess(c);
   if ("error" in access) return access.error;
-  const { member, householdId, photoId, variant } = access;
-  if (member.role === "kid") return c.json({ error: "forbidden" }, 403);
+  const { member, householdId, photoId, variant, gardener } = access;
+  if (member.role === "kid") {
+    if (gardener !== access.user.id) return c.json({ error: "forbidden" }, 403);
+    const helper = await c.env.DB.prepare("select garden_helper as allowed from memberships where household_id = ? and user_id = ?")
+      .bind(householdId, gardener).first<{ allowed: number }>();
+    if (!helper?.allowed) return c.json({ error: "forbidden" }, 403);
+  }
   const plan = await c.env.DB.prepare("select status from household_plans where household_id = ?").bind(householdId).first<{ status: string }>();
   if (plan?.status === "paused") return c.json({ error: "plan-paused" }, 402);
   if (Number(c.req.header("Content-Length") ?? 0) > PHOTO_MAX_BYTES) return c.json({ error: "too-large" }, 413);
@@ -1244,6 +1263,16 @@ app.put("/households/:id/photos/:photoId/:variant", async (c) => {
       await recordQuotaHit(c.env.DB, householdId, "photos");
       return c.json({ error: "storage-quota" }, 507);
     }
+  }
+  if (gardener) {
+    if (body.byteLength > (variant === "thumb" ? 20000 : 150000) + 28) return c.json({ error: "too-large" }, 413);
+    // Una reserva vincula la variante a sus bytes exactos. Reintentar el mismo PUT es seguro.
+    const digest = [...new Uint8Array(await crypto.subtle.digest("SHA-256", body))].map(b => b.toString(16).padStart(2, "0")).join("");
+    await c.env.DB.prepare("insert or ignore into photo_objects (household_id, photo_id, variant, bytes, created_at, garden_digest) values (?, ?, ?, ?, ?, ?)")
+      .bind(householdId, photoId, variant, body.byteLength, Date.now(), digest).run();
+    const reservation = await c.env.DB.prepare("select garden_digest as digest from photo_objects where household_id = ? and photo_id = ? and variant = ?")
+      .bind(householdId, photoId, variant).first<{ digest: string }>();
+    if (reservation?.digest !== digest) return c.json({ error: "conflict" }, 409);
   }
   const key = photoKey(householdId, photoId, variant);
   try {

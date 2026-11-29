@@ -6,6 +6,7 @@ import type { CalendarSettings } from "@/features/calendar/settings";
 import type { Comment } from "@/features/comments/domain";
 import type { InventoryItem } from "@/features/inventory/domain";
 import type { Photo } from "@/features/media/domain";
+import type { GardenRow } from "@/features/garden/domain";
 import { DEFAULT_MEMBERS, type Member } from "@/features/members/domain";
 import type { PriceRecord } from "@/features/prices/domain";
 import type { PetProfile } from "@/features/pets/domain";
@@ -21,7 +22,7 @@ import { buildDefaultStorage } from "@/features/storage/seed";
 import type { SyncRecord } from "@/lib/sync/merge";
 import { syncMiddleware } from "@/lib/sync/middleware";
 import type { PhotoDelete } from "@/lib/sync/photos";
-import { CONTAINER_BACKFILL, SETTINGS_BACKFILL } from "@/lib/sync/upgrades";
+import { GARDEN_BACKFILL, CONTAINER_BACKFILL, SETTINGS_BACKFILL } from "@/lib/sync/upgrades";
 
 /**
  * Base de datos local (IndexedDB). Solo los servicios (`src/features/<x>/service.ts`)
@@ -32,6 +33,7 @@ import { CONTAINER_BACKFILL, SETTINGS_BACKFILL } from "@/lib/sync/upgrades";
  */
 
 export const db = new Dexie(HOUSE_DB) as Dexie & {
+  garden: Dexie.Table<GardenRow, string>;
   publications: EntityTable<LocalPublication, "id">;
   shareImports: EntityTable<ShareImport, "id">;
   inventory: EntityTable<InventoryItem, "id">;
@@ -249,6 +251,15 @@ export function declareSchema(target: Dexie, upTo = Infinity) {
     if (!["RefugiarDemoDB", "RefugiarTestDB"].includes(target.name)) return;
     const { addDemoEmergency } = await Dexie.waitFor(import("@/features/demo/seed"));
     await addDemoEmergency(tx);
+  });
+  if (upTo >= 20) target.version(20).stores({ garden: "id, kind, parent, [parent+date]" }).upgrade(async tx => {
+    const state = tx.table("syncState");
+    const cursors = await state.bulkGet(["cursor", CONTAINER_BACKFILL, SETTINGS_BACKFILL]);
+    const through = Math.max(0, ...cursors.map(c => typeof c?.value === "number" ? c.value : 0));
+    if (through) {
+      await state.put({ key: GARDEN_BACKFILL, value: through });
+      await state.delete("cursor");
+    }
   });
 }
 

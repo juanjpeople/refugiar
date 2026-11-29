@@ -565,6 +565,16 @@ test("cuenta, casa, invitación y unión, de punta a punta y cifrado", async (t)
   await adminCall("POST", `/platform/households/${householdId}/resume`);
   // Borrar exige el mismo permiso de administración (Tomi no).
   assert.equal((await bytes(kid.client, "DELETE", photoPath)).status, 403);
+  const grantPath = `/api/households/${householdId}/garden-helpers/${kid.userId}`;
+  const gardenPhoto = `/api/households/${householdId}/photos/${crypto.randomUUID()}`;
+  const personal = `?gardener=${encodeURIComponent(kid.userId)}`;
+  assert.equal((await anaAgain.call("POST", grantPath, { enabled: true })).status, 200);
+  assert.equal((await bytes(kid.client, "PUT", gardenPhoto + "/thumb" + personal, sealedPhoto)).status, 200);
+  assert.equal((await bytes(kid.client, "PUT", gardenPhoto + "/thumb" + personal, sealedPhoto)).status, 200);
+  assert.equal((await bytes(anaAgain, "GET", gardenPhoto + "/thumb" + personal)).status, 200);
+  assert.equal((await anaAgain.call("POST", grantPath, { enabled: false })).status, 200);
+  assert.equal((await bytes(kid.client, "PUT", gardenPhoto + "/full" + personal, sealedPhoto)).status, 403);
+  assert.equal((await bytes(anaAgain, "DELETE", gardenPhoto + personal)).status, 200);
   assert.equal((await bytes(anaAgain, "DELETE", photoPath)).status, 200);
   assert.equal((await bytes(anaAgain, "GET", `${photoPath}/thumb`)).status, 404);
 

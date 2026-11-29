@@ -20,6 +20,7 @@ export const SYNC_TABLES = [
   "shoppingCandidates",
   "events",
   "recipes",
+  "garden",
   "photos",
   "comments",
   "activity",
@@ -37,7 +38,7 @@ export function isSyncTable(name: string): name is SyncTable {
 export const LOCAL_FIELDS: Partial<Record<SyncTable, readonly string[]>> = {
   members: ["pin", "credentials"],
   // Los bytes de las fotos viajan aparte, cifrados (ver `src/lib/sync/photos.ts`).
-  photos: ["blob", "thumb"],
+  photos: ["blob", "thumb", "sealedFull", "sealedThumb", "thumbConfirmed"],
 };
 
 /** Cantidades: viajan como diferencias, así dos consumos simultáneos se suman en vez de pisarse. */

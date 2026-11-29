@@ -5,7 +5,7 @@ import { BriefPanel } from "@/features/brief/BriefPanel";
 import { haloBackground } from "@/skins/surface";
 import { useSkin } from "@/skins/useSkin";
 import { Card, Col, Flex, Grid, Row, Typography, theme } from "antd";
-import { Boxes, CalendarDays, ChefHat, GraduationCap, ShoppingCart } from "lucide-react";
+import { Boxes, CalendarDays, ChefHat, GraduationCap, ShoppingCart, Sprout } from "lucide-react";
 import Link from "next/link";
 import { useState, type ComponentProps } from "react";
 import { Can } from "@/components/auth/Can";
@@ -120,6 +120,7 @@ function KidHome() {
   const user = useCurrentUser();
   const now = useNow();
   const shortcuts = [
+    { href: "/huerta", icon: Sprout, color: "green", title: t("garden.title"), text: t("garden.kidShortcut") },
     { href: "/escuela", icon: GraduationCap, color: "geekblue", title: t("nav.routes.school"), text: t("home.kid.school") },
     { href: "/calendario", icon: CalendarDays, color: "purple", title: t("nav.routes.calendar"), text: t("home.kid.calendar") },
     { href: "/recetas", icon: ChefHat, color: "orange", title: t("nav.routes.recipes"), text: t("home.kid.recipes") },

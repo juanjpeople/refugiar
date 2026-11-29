@@ -23,13 +23,14 @@ import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { acknowledge, applyRemote, markRescope, outgoing, recordKey, type Change, type Row, type Sent, type SyncRecord } from "./merge";
 import { onLocalChange, untracked, type SyncLink } from "./middleware";
+import { helperAllowed } from "@/features/garden/helper-policy";
 import { flushPendingPhotoDeletes, uploadPendingPhotos } from "./photos";
 import { isAllowed } from "./policy";
 import { opContext, opSigningData, type PullResponse, type PushResponse, type StoredOp, type SyncScope, type WireOp } from "./protocol";
 import { PRIVACY_TABLES, resolveScope } from "./scope";
 import { useSyncStatus, type SyncErrorCode } from "./status";
 import { isSyncTable, SYNC_META_TABLES, SYNC_TABLES, type SyncTable } from "./tables";
-import { CONTAINER_BACKFILL, SETTINGS_BACKFILL, shouldApplyAfterStorageUpgrade, storageCompatibleGroups } from "./upgrades";
+import { GARDEN_BACKFILL, CONTAINER_BACKFILL, SETTINGS_BACKFILL, shouldApplyAfterStorageUpgrade, storageCompatibleGroups } from "./upgrades";
 import { confirmedSequences } from "./confirmation";
 
 export interface RosterEntry {
@@ -154,6 +155,11 @@ async function prepare(ctx: SyncContext): Promise<Inflight | null> {
     const row = await getRow(record.t, record.id);
     const scope = row ? await resolveScope(record.t, row, getRow, record.scope ?? "family") : (record.scope ?? "family");
     const out = outgoing(record, row, scope);
+    if (record.t === "photos" && row?.ownerType === "garden") {
+      for (const { change } of out?.changes ?? []) {
+        if (change.k === "put" && change.f) change.f.ownerType = "garden";
+      }
+    }
     if (!out) {
       forgotten.push(record.k);
       continue;
@@ -319,6 +325,7 @@ async function decode(ctx: SyncContext, op: StoredOp): Promise<{ payload: OpPayl
 async function pull(ctx: SyncContext, onProgress?: Progress) {
   let cursor = (await readState<number>(STATE.cursor)) ?? 0;
   const previousCursor = await readState<number>(CONTAINER_BACKFILL);
+  const gardenCursor = await readState<number>(GARDEN_BACKFILL);
   const settingsCursor = await readState<number>(SETTINGS_BACKFILL);
   for (;;) {
     const page = await api<PullResponse>("GET", `/households/${ctx.link.householdId}/ops?since=${cursor}`);
@@ -335,7 +342,7 @@ async function pull(ctx: SyncContext, onProgress?: Progress) {
         break;
       }
       if (result === "invalid") rejected++;
-      else if (result !== "own" && shouldApplyAfterStorageUpgrade(op.seq, previousCursor, result.payload.changes, settingsCursor)) decoded.push({ op, ...result });
+      else if (result !== "own" && shouldApplyAfterStorageUpgrade(op.seq, previousCursor, result.payload.changes, settingsCursor, gardenCursor)) decoded.push({ op, ...result });
     }
 
     await db.transaction("rw", [...SYNC_TABLES, ...SYNC_META_TABLES], async (tx) => {
@@ -343,7 +350,26 @@ async function pull(ctx: SyncContext, onProgress?: Progress) {
       for (const { op, payload, author } of decoded) {
         // La operación entra entera o no entra: un solo cambio sin permiso la descarta toda.
         const existing = await Promise.all(payload.changes.map((change) => getRow(change.t, change.id)));
-        if (!payload.changes.every((change, index) => isAllowed(author, change, existing[index]))) {
+        let helperProfile: string | undefined;
+        if (author.role === "kid" && payload.changes.some(c => c.t === "garden" || c.t === "photos")) {
+          const profiles = await db.members.where("userId").equals(author.userId).toArray();
+          for (const profile of profiles) {
+            const grant = await db.garden.get("grant:" + profile.id);
+            if (profile.role === "kid" && grant?.kind === "grant" && grant.enabled) { helperProfile = profile.id; break; }
+          }
+        }
+        const permissions = await Promise.all(payload.changes.map(async (change, index) => {
+          if (isAllowed(author, change, existing[index])) return true;
+          if (!helperProfile || op.scope !== "family" || !helperAllowed(change, existing[index], author.userId, helperProfile)) return false;
+          if (change.t === "garden") {
+            const lot = await db.garden.get(String(change.f?.parent));
+            return lot?.kind === "lot";
+          }
+          // La ficha puede llegar junto al evento o en otra operación. La vista siempre
+          // comprueba ambos lados de la relación antes de abrir una imagen.
+          return true;
+        }));
+        if (permissions.includes(false)) {
           rejected++;
           continue;
         }
@@ -363,6 +389,7 @@ async function pull(ctx: SyncContext, onProgress?: Progress) {
       }
       await db.syncState.put({ key: STATE.cursor, value: next });
       if (previousCursor !== undefined && next >= previousCursor) await db.syncState.delete(CONTAINER_BACKFILL);
+      if (gardenCursor !== undefined && next >= gardenCursor) await db.syncState.delete(GARDEN_BACKFILL);
       if (settingsCursor !== undefined && next >= settingsCursor) await db.syncState.delete(SETTINGS_BACKFILL);
     });
 
@@ -511,7 +538,7 @@ class Engine {
       // Las fotos que este dispositivo tiene y la nube todavía no (cifradas). Si falla, la próxima vuelta.
       await uploadPendingPhotos(this.ctx.link.householdId).catch((error: unknown) => {
         if (error instanceof CloudError && error.code === "storage-quota") held = new SyncStop("quota");
-        else console.warn("[fotos] no se pudieron subir", error);
+        else held = new SyncStop("server");
       });
       this.failures = 0;
       this.connect();
