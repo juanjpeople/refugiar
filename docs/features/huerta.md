@@ -13,6 +13,16 @@ La sección está implementada en `/huerta`. Desde el celular, abrí **Más → 
 7. En **Banco de semillas**, elegí compra, intercambio o cosecha propia. Vinculá el sobre al sembrar para descontar la cantidad. Si mediste germinación, guardá fecha, semillas ensayadas y germinadas. Los años de referencia son orientativos y dependen de la especie y la conservación.
 8. **Comparar cosechas y catas** reúne variedad, grupo de rotación, temporada, sustrato, aplicaciones, rendimiento, cantidad de muestras y comentarios por autor. El calendario usa la región que elijas y el mes local. Con **Agregar ventana de siembra local** podés guardar especie, variedad, meses, lugar, método y tus observaciones para consultarlas offline junto a las de referencia. Las heladas son medias históricas de una estación por región.
 
+## De la huerta a la cocina
+
+En **Biblioteca de huerta**, probá buscar «tuco», «pascualina» o «humita». Cada ficha reúne un uso en la cocina y cuidados para el cultivo. También podés buscar por especie, incluso sin tilde. Hay fichas de tomate, morrón, acelga, zapallo, perejil, albahaca, orégano y romero.
+
+Antes de dibujar los lotes, buscá «asociación» para leer cómo distribuir una chacra de maíz, poroto trepador y zapallo, o un cantero de tomate, lechuga y remolacha. Al registrar dos especies de uno de esos grupos en parcelas con borde común, el croquis muestra el consejo y su fuente. Para el poroto, indicá «poroto trepador» cuando sea de enrame.
+
+Buscá «compostera» para elegir entre balde con bandeja para balcón, dos cajones para patio o pila sobre tierra. Desde cualquiera de esas fichas, un adulto puede tocar **Registrar preparado** y llevar el seguimiento de su compost.
+
+Las fichas quedan disponibles sin conexión. Para profundizar, consultá el [manual de cultivos del INTA](https://www.argentina.gob.ar/sites/default/files/2023/08/script-tmp-manual_de_cultivos_para_la_huerta_organica_familiar_-.pdf), las [asociaciones de primavera](https://www.argentina.gob.ar/node/347616) y la [guía de compostaje doméstico](https://www.argentina.gob.ar/noticias/compost-como-transformar-residuos-organicos-en-abono).
+
 ## Arquitectura y privacidad
 
 La ruta estática admite `?id=` para canteros y lotes. El menú, la búsqueda y el precargado del service worker incluyen la ruta. Android usa la misma sección. Dexie v20 agrega `garden` con una fila por entidad, con índices de tipo, padre y fecha. Las operaciones de Huerta viajan por el log E2EE familiar. El receptor verifica firma, rol y permisos de ayudante. El Worker usa la membresía de la casa y registra las variantes de fotos en el cupo existente. Las copias locales siguen el modelo de IndexedDB de Refugiar. La demo arranca vacía y tiene su propia base.

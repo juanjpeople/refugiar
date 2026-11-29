@@ -6,8 +6,27 @@ import { EmptyState, SectionHeader } from "@/components/ui";
 import { useT } from "@/i18n";
 import type { FieldDefinition, GardenRow, Preparation } from "../domain";
 import type { Editor } from "./RecordForm";
+import { springGuide } from "../reference";
+
+const manual = "https://www.argentina.gob.ar/sites/default/files/2023/08/script-tmp-manual_de_cultivos_para_la_huerta_organica_familiar_-.pdf";
+const urban = "https://www.argentina.gob.ar/sites/default/files/2023/08/inta_-_mi_casa-_mi_huerta.pdf";
+const rosemarySource = "https://www.argentina.gob.ar/node/403566";
+const compostSource = "https://www.argentina.gob.ar/noticias/compost-como-transformar-residuos-organicos-en-abono";
 
 const guides = {
+  tomatoGuide: manual,
+  pepperGuide: manual,
+  chardGuide: manual,
+  squashGuide: manual,
+  parsleyGuide: manual,
+  basilGuide: manual,
+  oreganoGuide: urban,
+  rosemaryGuide: rosemarySource,
+  chacra: springGuide,
+  mixedBed: springGuide,
+  balconyBin: compostSource,
+  doubleBin: compostSource,
+  heapBin: compostSource,
   lawnGuide: "https://extension.umn.edu/lawn-care/fertilizing-lawns",
   coffee: "https://extension.oregonstate.edu/es/node/219241/printable/print",
   ash: "https://hort.extension.wisc.edu/articles/using-wood-ash-in-the-home-garden/",
@@ -20,6 +39,14 @@ const guides = {
   slug: "https://extension.umn.edu/garden-and-home/yard-and-garden/yard-and-garden-insects/slugs",
   mite: "https://extension.umn.edu/garden-and-home/yard-and-garden/yard-and-garden-insects/spider-mites",
 } as const;
+const shelves = {
+  kitchenCrops: ["tomatoGuide", "pepperGuide", "chardGuide", "squashGuide"],
+  kitchenHerbs: ["parsleyGuide", "basilGuide", "oreganoGuide", "rosemaryGuide"],
+  companionCrops: ["chacra", "mixedBed"],
+  compostBins: ["balconyBin", "doubleBin", "heapBin", "compost", "coffee"],
+  gardenCare: ["lawnGuide", "ash", "mulch", "aphid", "slug", "mite"],
+} as const satisfies Record<string, readonly (keyof typeof guides)[]>;
+
 function Source({ url }: { url?: string }) {
   const t = useT();
   return url && /^https:\/\//i.test(url) ? (
@@ -43,7 +70,9 @@ export function GardenLibrary({
   const t = useT();
   const { token } = theme.useToken();
   const [query, setQuery] = useState("");
-  const matches = (value: string) => value.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase());
+  const normalize = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  const needle = normalize(query.trim());
+  const matches = (value: string) => normalize(value).includes(needle);
   const personal = rows
     .filter((r) => r.kind === "product" || r.kind === "article")
     .filter((r) => r.kind === (products ? "product" : "article") && matches(r.name + " " + r.instructions));
@@ -53,9 +82,15 @@ export function GardenLibrary({
   const preparations = products
     ? rows.filter((r): r is GardenRow<Preparation> => r.kind === "preparation" && matches(r.name))
     : [];
-  const sections = (Object.keys(guides) as (keyof typeof guides)[]).filter((k) =>
-    matches(t(`garden.${k}Title`) + " " + t(`garden.${k}Body`)),
-  );
+  const sections = products ? [] : (Object.keys(shelves) as (keyof typeof shelves)[])
+    .map((shelf) => ({
+      shelf,
+      title: t(`garden.${shelf}`),
+      entries: shelves[shelf].filter((k) =>
+        matches([t(`garden.${shelf}`), t(`garden.${k}Title`), t(`garden.${k}Body`)].join(" ")),
+      ),
+    }))
+    .filter(({ entries }) => entries.length > 0);
   const emptyMaterials = products && !fields.length && !preparations.length && !personal.length;
 
   return (
@@ -106,25 +141,31 @@ export function GardenLibrary({
           </Flex>
         </Card>
       ))}
-      {!products && (
-        <Collapse
-          items={sections.map((k) => ({
-            key: k,
-            label: t(`garden.${k}Title`),
-            children: (
-              <Flex vertical gap={token.marginXS} align="start">
-                <Typography.Paragraph style={{ margin: 0 }}>{t(`garden.${k}Body`)}</Typography.Paragraph>
-                <Source url={guides[k]} />
-                {manage && ["coffee", "compost"].includes(k) && (
-                  <Button onClick={() => edit("preparation", undefined, t(`garden.${k}Title`))}>
-                    {t("garden.preparation")}
-                  </Button>
-                )}
-              </Flex>
-            ),
-          }))}
-        />
+      {!products && !sections.length && !personal.length && (
+        <EmptyState icon={BookOpen} title={t("garden.noGuides")} />
       )}
+      {sections.map(({ shelf, title, entries }) => (
+        <Flex key={shelf} vertical gap={token.marginXS}>
+          <Typography.Text strong>{title}</Typography.Text>
+          <Collapse
+            items={entries.map((k) => ({
+              key: k,
+              label: t(`garden.${k}Title`),
+              children: (
+                <Flex vertical gap={token.marginXS} align="start">
+                  <Typography.Paragraph style={{ margin: 0 }}>{t(`garden.${k}Body`)}</Typography.Paragraph>
+                  <Source url={guides[k]} />
+                  {manage && ["coffee", "compost", "balconyBin", "doubleBin", "heapBin"].includes(k) && (
+                    <Button onClick={() => edit("preparation", undefined, t(`garden.${k}Title`))}>
+                      {t("garden.preparation")}
+                    </Button>
+                  )}
+                </Flex>
+              ),
+            }))}
+          />
+        </Flex>
+      ))}
       {preparations.map((r) => (
         <Card
           key={r.id}

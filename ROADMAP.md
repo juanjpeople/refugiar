@@ -115,6 +115,8 @@ ver un dato. Revisar Inicio y la búsqueda con los nombres que hayan funcionado 
 
 ## Historial
 
+✅ Hecho. La [biblioteca de Huerta](docs/features/huerta.md) suma ocho cultivos de cocina y aromáticas, dos asociaciones con consejos en parcelas vecinas y tres modelos de compostera con acceso al registro de preparados. La búsqueda reconoce platos y nombres sin tilde.
+
 ✅ Hecho en esta tanda. [Huerta y Jardín](docs/features/huerta.md) incorpora sectores (canteros, césped, macetas y jardín) con croquis a escala, lotes con forma de reproducción, etapas y fechas de trasplante, vista general de **Especies plantadas**, bitácora con cámara y cortes de pasto, banco de semillas, cosechas y catas. Las fichas de productos guardan la dosis de etiqueta, el cultivo, la carencia y precargan la superficie en m² al aplicar. Incluye preparados de la casa, campos configurables, calendario regional con ventanas propias y biblioteca offline. Toda la casa puede consultar. Los adultos cultivan y el administrador puede habilitar riegos y fotos a cada chico. Pendiente de prueba en el jardín desde el celular.
 
 ✅ Hecho el 2026-11-28. Guías ilustradas de etiquetas y códigos en Inventario, revisión común de faltantes para receta y menú semanal, vocabulario en Design y formatos regionales en Compartir, Proyectos, Compras y Calendario. Falta la prueba del dueño con una etiqueta física y una compra.

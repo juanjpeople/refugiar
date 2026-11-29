@@ -1,6 +1,7 @@
 import type { Bed, Care, GardenRow, Lot, Rectangle } from "./domain";
 export const planner = "https://www.argentina.gob.ar/sites/default/files/planifica_tu_huerta.pdf";
 const cultivation = "https://www.argentina.gob.ar/sites/default/files/2023/08/script-tmp-huerta_organica.pdf";
+export const springGuide = "https://www.argentina.gob.ar/node/347616";
 const walnut = "https://hort.extension.wisc.edu/articles/black-walnut-toxicity/";
 
 export function neighbours(a: Rectangle, b: Rectangle) {
@@ -28,6 +29,15 @@ function speciesKey(name: string) {
     beet: "remolacha",
     beetroot: "remolacha",
     basil: "albahaca",
+    morrón: "pimiento",
+    morron: "pimiento",
+    corn: "maíz",
+    choclo: "maíz",
+    maiz: "maíz",
+    maize: "maíz",
+    "climbing bean": "poroto trepador",
+    "pole bean": "poroto trepador",
+    squash: "zapallo",
     arugula: "rúcula",
     rocket: "rúcula",
     rucula: "rúcula",
@@ -36,6 +46,10 @@ function speciesKey(name: string) {
 }
 export function pairing(left: string, right: string) {
   const pair = [speciesKey(left), speciesKey(right)].sort().join("/");
+  if (["maíz/poroto trepador", "maíz/zapallo", "poroto trepador/zapallo"].includes(pair))
+    return { label: "garden.goodPair", source: springGuide, guide: "garden.chacraBody" } as const;
+  if (["lechuga/tomate", "remolacha/tomate", "lechuga/remolacha"].includes(pair))
+    return { label: "garden.goodPair", source: springGuide, guide: "garden.mixedBedBody" } as const;
   if (["lechuga/rabanito", "rabanito/zanahoria", "perejil/tomate"].includes(pair))
     return { label: "garden.goodPair", source: cultivation } as const;
   if (["nogal negro/tomate", "nogal negro/pimiento"].includes(pair))

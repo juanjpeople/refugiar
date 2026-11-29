@@ -671,6 +671,7 @@ function GardenDashboard({ initialId }: { initialId: string }) {
                     >
                       {other.species} · {t(match.label)}
                     </Tag>
+                    {match.guide && <Typography.Text>{t(match.guide)}</Typography.Text>}
                     {match.source && (
                       <Typography.Link href={match.source} target="_blank" rel="noreferrer">
                         {t("garden.source")}
