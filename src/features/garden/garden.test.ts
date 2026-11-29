@@ -6,9 +6,10 @@ import { setSyncLink } from "@/lib/sync/middleware";
 import { resolveScope } from "@/lib/sync/scope";
 import { isAllowed } from "@/lib/sync/policy";
 import type { Change } from "@/lib/sync/merge";
-import { addGardenRecord, advanceStage } from "./service";
+import { formatReadableDose, type Bed, type GardenRow } from "./domain";
+import { addGardenRecord, advanceStage, recordTransplant } from "./service";
 import { helperAllowed } from "./helper-policy";
-import { neighbours } from "./reference";
+import { neighbours, relevantLotHistory } from "./reference";
 
 const adult = { id: "a", name: "Flor", role: "adult" } as const;
 const child = { id: "c", name: "Luca", role: "kid" } as const;
@@ -125,4 +126,104 @@ test("una concesión infantil permite altas propias y confirmaciones de foto", (
     helperAllowed({ ...confirm, f: { uploaded: true, ownerType: "recipe" } }, existing, "account", "child"),
     false,
   );
+});
+
+test("césped, fertilizante por m², reproducción, trasplante y filtro de bitácora", async () => {
+  const lawnId = await addGardenRecord(adult, {
+    kind: "bed",
+    areaType: "lawn",
+    name: "Patio trasero",
+    soil: "Franco",
+    sun: 7,
+    x: 500,
+    y: 0,
+    width: 600,
+    length: 800,
+  });
+  const mowId = await addGardenRecord(adult, {
+    kind: "care",
+    parent: lawnId,
+    action: "mow",
+    date: "2026-11-10",
+    cutHeightCm: 5.5,
+    note: "Regla del tercio",
+  });
+  const mowRow = await db.garden.get(mowId);
+  assert.equal(mowRow?.kind === "care" && mowRow.cutHeightCm, 5.5);
+
+  const turfFertId = await addGardenRecord(adult, {
+    kind: "product",
+    name: "Fertilizante césped",
+    crop: "Césped",
+    rate: 25,
+    unit: "g/m²",
+    waitDays: 0,
+    instructions: "Regar luego de aplicar",
+  });
+  const fertAppId = await addGardenRecord(adult, {
+    kind: "care",
+    parent: lawnId,
+    action: "apply",
+    date: "2026-11-11",
+    productId: turfFertId,
+    basis: 48,
+    note: "",
+  });
+  const fertRow = await db.garden.get(fertAppId);
+  assert.equal(fertRow?.kind === "care" && fertRow.dose, "1200 g");
+  assert.equal(formatReadableDose(25, 48, "g/m²", "en-US"), "1,200 g (1.2 kg)");
+
+  const bedId = await addGardenRecord(adult, {
+    kind: "bed",
+    areaType: "bed",
+    name: "Cantero tomates",
+    soil: "Compost",
+    sun: 8,
+    x: 1200,
+    y: 0,
+    width: 100,
+    length: 200,
+  });
+  await addGardenRecord(adult, {
+    kind: "care",
+    parent: bedId,
+    action: "apply",
+    date: "2026-10-01",
+    product: "Previo",
+    dose: "10 g",
+    waitDays: 5,
+    note: "",
+  });
+  const tomatoId = await addGardenRecord(adult, {
+    kind: "lot",
+    parent: bedId,
+    species: "Tomate",
+    variety: "Platense",
+    date: "2026-11-01",
+    days: 75,
+    stage: "seedling",
+    group: "fruit",
+    propagation: "nurserySeed",
+    plantCount: 8,
+    notes: "Bandeja de almácigo",
+    soil: "",
+    x: 0,
+    y: 0,
+    width: 100,
+    length: 100,
+  });
+  await advanceStage(adult, tomatoId, "growth", "2026-11-15", { markTransplant: true });
+  let tomatoRow = await db.garden.get(tomatoId);
+  assert.equal(tomatoRow?.kind === "lot" && tomatoRow.transplant, "2026-11-15");
+  assert.equal(tomatoRow?.kind === "lot" && tomatoRow.propagation, "nurserySeed");
+  assert.equal(tomatoRow?.kind === "lot" && tomatoRow.plantCount, 8);
+
+  await recordTransplant(adult, tomatoId, "2026-11-16");
+  tomatoRow = await db.garden.get(tomatoId);
+  assert.equal(tomatoRow?.kind === "lot" && tomatoRow.transplant, "2026-11-16");
+
+  const all = await db.garden.toArray();
+  const bedRow = all.find((r): r is GardenRow<Bed> => r.kind === "bed" && r.id === bedId);
+  const filtered = relevantLotHistory(all, bedRow, tomatoRow?.kind === "lot" ? tomatoRow : undefined);
+  assert.equal(filtered.some((e) => e.product === "Previo"), false);
 });

@@ -1,8 +1,31 @@
 export const stages = ["seed", "germination", "seedling", "growth", "harvest", "finished"] as const;
 export type Stage = (typeof stages)[number];
-export const groups = ["leaf", "root", "fruit", "legume"] as const;
+export const areaTypes = ["bed", "lawn", "pot", "orchard"] as const;
+export type AreaType = (typeof areaTypes)[number];
+export const groups = ["leaf", "root", "fruit", "legume", "herb", "lawn", "ornamental"] as const;
 export type CropGroup = (typeof groups)[number];
-export const actions = ["water", "note", "photo", "thin", "prune", "pest", "apply", "pick", "taste"] as const;
+export const propagations = [
+  "directSeed",
+  "nurserySeed",
+  "plug",
+  "cutting",
+  "division",
+  "bulb",
+  "sod",
+] as const;
+export type Propagation = (typeof propagations)[number];
+export const actions = [
+  "water",
+  "mow",
+  "note",
+  "photo",
+  "thin",
+  "prune",
+  "pest",
+  "apply",
+  "pick",
+  "taste",
+] as const;
 export type Action = (typeof actions)[number];
 
 export interface Rectangle {
@@ -17,6 +40,8 @@ export interface Bed extends Rectangle {
   name: string;
   sun: number;
   soil: string;
+  areaType?: AreaType;
+  notes?: string;
 }
 
 export interface Lot extends Rectangle {
@@ -29,6 +54,9 @@ export interface Lot extends Rectangle {
   days: number;
   stage: Stage;
   group: CropGroup;
+  propagation?: Propagation;
+  plantCount?: number;
+  notes?: string;
   soil: string;
   packet?: string;
   used?: number;
@@ -44,6 +72,8 @@ export interface Care {
   product?: string;
   dose?: string;
   waitDays?: number;
+  cutHeightCm?: number;
+  volumeLiters?: number;
   grams?: number;
   units?: number;
   flavor?: string;
@@ -158,4 +188,18 @@ export function harvestDate(date: string, days: number) {
   const end = new Date(date + "T12:00:00Z");
   end.setUTCDate(end.getUTCDate() + days);
   return end.toISOString().slice(0, 10);
+}
+
+export function areaM2(rect: Pick<Rectangle, "width" | "length">): number {
+  return (rect.width * rect.length) / 10000;
+}
+
+export function formatReadableDose(rate: number, basis: number, unit: DoseUnit, locale: string): string {
+  const total = Number((rate * basis).toFixed(4));
+  const base = unit.split("/")[0];
+  const formatted = total.toLocaleString(locale, { maximumFractionDigits: 2 }) + " " + base;
+  if (total < 1000) return formatted;
+  const scaled = (total / 1000).toLocaleString(locale, { maximumFractionDigits: 2 });
+  const scaledUnit = base === "g" ? "kg" : "L";
+  return `${formatted} (${scaled} ${scaledUnit})`;
 }

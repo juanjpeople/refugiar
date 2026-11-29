@@ -1,7 +1,9 @@
 "use client";
 
-import { Button, Card, Flex, Select, Typography, theme } from "antd";
+import { Button, Card, Col, Flex, Row, Select, Tag, Typography, theme } from "antd";
+import { CalendarDays, Plus } from "lucide-react";
 import { useState } from "react";
+import { Callout, SectionHeader } from "@/components/ui";
 import { useI18n } from "@/i18n";
 import type { MessageKey } from "@/i18n";
 
@@ -101,65 +103,93 @@ export function CalendarGuide({
   const localWindows = windows.filter((w) => w.region === region && w.months.includes(month));
   const visible = guides.filter((g) => g.region === region && g.months.includes(month));
   return (
-    <Card title={t("garden.settings")}>
-      <Flex vertical gap={token.margin}>
-        <Select
-          aria-label={t("garden.region")}
-          value={region}
-          disabled={!manage}
-          onChange={save}
-          options={regions.map((value) => ({ value, label: value }))}
-        />
-        <Select
-          aria-label={t("garden.month")}
-          value={month}
-          onChange={setMonth}
-          options={Array.from({ length: 12 }, (_, i) => ({
-            value: i + 1,
-            label: new Date(2020, i, 1).toLocaleString(locale, { month: "long" }),
-          }))}
-        />
-        {manage && <Button onClick={() => edit()}>{t("garden.window")}</Button>}
-        {localWindows.map((w) => (
-          <Card
-            size="small"
-            key={w.id}
-            title={[w.species, w.variety].filter(Boolean).join(" · ")}
-            extra={manage && <Button onClick={() => edit(w.id)}>{t("garden.edit")}</Button>}
-          >
-            <p>
-              {w.place} · {t(`garden.${w.method}`)}
-            </p>
-            <p>{w.instructions}</p>
-          </Card>
-        ))}
-        {visible.map((g) => (
-          <div key={g.key}>
-            <p>{t(g.key)}</p>
-            <Typography.Link href={g.source} target="_blank" rel="noreferrer">
-              {t("garden.source")}
-            </Typography.Link>
-          </div>
-        ))}
-        {station && (
-          <Typography.Paragraph>
-            {t("garden.frost", {
-              station: station.station,
-              period: station.period,
-              first: day(station.first),
-              last: day(station.last),
-            })}{" "}
-            <Typography.Link
-              href={`https://heladas.agro.uba.ar/${station.station.toLowerCase()}_aero_0.htm`}
-              target="_blank"
-              rel="noreferrer"
+    <Flex vertical gap={token.margin}>
+      <SectionHeader
+        icon={CalendarDays}
+        color="green"
+        title={t("garden.settings")}
+        extra={
+          manage && (
+            <Button icon={<Plus />} onClick={() => edit()}>
+              {t("garden.window")}
+            </Button>
+          )
+        }
+      />
+      <Card>
+        <Flex vertical gap={token.margin}>
+          <Row gutter={[token.marginSM, token.marginSM]}>
+            <Col xs={24} sm={12}>
+              <Select
+                style={{ width: "100%" }}
+                aria-label={t("garden.region")}
+                value={region}
+                disabled={!manage}
+                onChange={save}
+                options={regions.map((value) => ({ value, label: value }))}
+              />
+            </Col>
+            <Col xs={24} sm={12}>
+              <Select
+                style={{ width: "100%" }}
+                aria-label={t("garden.month")}
+                value={month}
+                onChange={setMonth}
+                options={Array.from({ length: 12 }, (_, i) => ({
+                  value: i + 1,
+                  label: new Date(2020, i, 1).toLocaleString(locale, { month: "long" }),
+                }))}
+              />
+            </Col>
+          </Row>
+          {localWindows.map((w) => (
+            <Card
+              size="small"
+              key={w.id}
+              title={[w.species, w.variety].filter(Boolean).join(" · ")}
+              extra={manage && <Button onClick={() => edit(w.id)}>{t("garden.edit")}</Button>}
             >
-              FAUBA
-            </Typography.Link>
-          </Typography.Paragraph>
-        )}
-        {!visible.length && !localWindows.length && <Typography.Text>{t("garden.unknown")}</Typography.Text>}
-      </Flex>
-    </Card>
+              <Flex vertical gap={token.marginXXS}>
+                <Flex wrap gap={token.marginXXS}>
+                  <Tag>{w.place}</Tag>
+                  <Tag color="green">{t(`garden.${w.method}`)}</Tag>
+                </Flex>
+                <Typography.Paragraph style={{ margin: 0 }}>{w.instructions}</Typography.Paragraph>
+              </Flex>
+            </Card>
+          ))}
+          {visible.map((g) => (
+            <Card size="small" key={g.key}>
+              <Flex vertical gap={token.marginXXS} align="start">
+                <Typography.Paragraph style={{ margin: 0 }}>{t(g.key)}</Typography.Paragraph>
+                <Typography.Link href={g.source} target="_blank" rel="noreferrer">
+                  {t("garden.source")}
+                </Typography.Link>
+              </Flex>
+            </Card>
+          ))}
+          {!visible.length && !localWindows.length && (
+            <Typography.Text type="secondary">{t("garden.unknown")}</Typography.Text>
+          )}
+          {station && (
+            <Callout tone="neutral">
+              {t("garden.frost", {
+                station: station.station,
+                period: station.period,
+                first: day(station.first),
+                last: day(station.last),
+              })}{" "}
+              <Typography.Link
+                href={`https://heladas.agro.uba.ar/${station.station.toLowerCase()}_aero_0.htm`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                FAUBA
+              </Typography.Link>
+            </Callout>
+          )}
+        </Flex>
+      </Card>
+    </Flex>
   );
 }

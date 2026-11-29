@@ -1,4 +1,4 @@
-import type { Rectangle } from "./domain";
+import type { Bed, Care, GardenRow, Lot, Rectangle } from "./domain";
 export const planner = "https://www.argentina.gob.ar/sites/default/files/planifica_tu_huerta.pdf";
 const cultivation = "https://www.argentina.gob.ar/sites/default/files/2023/08/script-tmp-huerta_organica.pdf";
 const walnut = "https://hort.extension.wisc.edu/articles/black-walnut-toxicity/";
@@ -22,6 +22,15 @@ function speciesKey(name: string) {
     "black walnut": "nogal negro",
     carrot: "zanahoria",
     pepper: "pimiento",
+    chard: "acelga",
+    "swiss chard": "acelga",
+    spinach: "espinaca",
+    beet: "remolacha",
+    beetroot: "remolacha",
+    basil: "albahaca",
+    arugula: "rúcula",
+    rocket: "rúcula",
+    rucula: "rúcula",
   };
   return aliases[species] ?? species;
 }
@@ -34,7 +43,19 @@ export function pairing(left: string, right: string) {
   return { label: "garden.unknownPair", source: undefined } as const;
 }
 export function seedLife(species: string) {
-  const years: Record<string, number> = { rabanito: 4, perejil: 2 };
+  const years: Record<string, number> = {
+    rabanito: 4,
+    perejil: 2,
+    lechuga: 3,
+    acelga: 4,
+    espinaca: 3,
+    zanahoria: 3,
+    remolacha: 4,
+    tomate: 4,
+    pimiento: 2,
+    albahaca: 4,
+    rúcula: 4,
+  };
   return years[speciesKey(species)];
 }
 export function season(date: string) {
@@ -46,4 +67,21 @@ export function season(date: string) {
       : month >= 9 && month < 12
         ? "spring"
         : "summer";
+}
+
+export function relevantLotHistory(
+  rows: GardenRow[],
+  bed: GardenRow<Bed> | undefined,
+  lot: GardenRow<Lot> | undefined,
+): GardenRow<Care>[] {
+  return rows
+    .filter((r): r is GardenRow<Care> => r.kind === "care")
+    .filter((e) => {
+      if (!lot) return bed ? e.parent === bed.id : false;
+      if (e.parent === lot.id) return true;
+      if (!bed || e.parent !== bed.id) return false;
+      if (e.affectedLots?.includes(lot.id)) return true;
+      return e.action !== "apply" && e.date >= lot.date && (!lot.finishedOn || e.date <= lot.finishedOn);
+    })
+    .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
 }

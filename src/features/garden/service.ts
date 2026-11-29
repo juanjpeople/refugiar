@@ -10,11 +10,14 @@ import { compressImage } from "@/lib/images";
 import { PHOTO_LIMITS } from "@/features/media/domain";
 import { newPhotoKey, queuePhotoDeletes } from "@/lib/sync/photos";
 import {
+  areaTypes,
+  doseUnits,
+  groups,
   harvestDate,
   overlaps,
-  validRectangle,
-  doseUnits,
+  propagations,
   stages,
+  validRectangle,
   type GardenData,
   type GardenRow,
   type Stage,
@@ -104,6 +107,7 @@ export async function addGardenRecord(actor: Actor | null, data: GardenData, fil
     if (data.kind === "field" && (!data.name.trim() || !["number", "text"].includes(data.fieldType)))
       invalid();
     if (data.kind === "bed") {
+      if (data.areaType !== undefined && !areaTypes.includes(data.areaType)) invalid();
       if (!data.name.trim() || !validRectangle(data) || !(data.sun >= 0 && data.sun <= 24)) invalid();
       if (editId) {
         const rect = data;
@@ -133,12 +137,18 @@ export async function addGardenRecord(actor: Actor | null, data: GardenData, fil
           group: data.group,
           transplant: data.transplant,
           days: data.days,
+          propagation: data.propagation,
+          plantCount: data.plantCount,
+          notes: data.notes,
         };
       }
       const bed = await db.garden.get(data.parent);
       if (
         bed?.kind !== "bed" ||
         !data.species.trim() ||
+        !groups.includes(data.group) ||
+        (data.propagation !== undefined && !propagations.includes(data.propagation)) ||
+        (data.plantCount !== undefined && (!Number.isSafeInteger(data.plantCount) || data.plantCount <= 0)) ||
         !dateValid(data.date) ||
         !validRectangle(data) ||
         data.x + data.width > bed.width ||
@@ -177,6 +187,16 @@ export async function addGardenRecord(actor: Actor | null, data: GardenData, fil
       const lot = await db.garden.get(data.parent);
       if (!lot || (lot.kind !== "lot" && lot.kind !== "bed") || !dateValid(data.date)) invalid();
       if (lot.kind === "lot" && data.date < lot.date) invalid();
+      if (
+        data.cutHeightCm !== undefined &&
+        (!Number.isFinite(data.cutHeightCm) || data.cutHeightCm <= 0 || data.cutHeightCm > 50)
+      )
+        invalid();
+      if (
+        data.volumeLiters !== undefined &&
+        (!Number.isFinite(data.volumeLiters) || data.volumeLiters <= 0 || data.volumeLiters > 100000)
+      )
+        invalid();
       if (lot.kind === "bed") {
         if (child) throw new PermissionError("garden.manage");
         if (data.action === "pick" || data.action === "taste") invalid();
@@ -307,6 +327,7 @@ export async function advanceStage(
   id: string,
   stage: Stage,
   date = dayjs().format("YYYY-MM-DD"),
+  options?: { markTransplant?: boolean },
 ) {
   assertCan(actor, "garden.manage");
   await db.transaction("rw", db.garden, async () => {
@@ -325,7 +346,24 @@ export async function advanceStage(
     await db.garden.put({
       ...lot,
       stage,
+      ...(options?.markTransplant ? { transplant: date } : {}),
       ...(stage === "finished" ? { finishedOn: date } : {}),
+    });
+  });
+}
+
+export async function recordTransplant(
+  actor: Actor | null,
+  id: string,
+  date = dayjs().format("YYYY-MM-DD"),
+) {
+  assertCan(actor, "garden.manage");
+  await db.transaction("rw", db.garden, async () => {
+    const lot = await db.garden.get(id);
+    if (lot?.kind !== "lot" || !dateValid(date) || date < lot.date) invalid();
+    await db.garden.put({
+      ...lot,
+      transplant: date,
     });
   });
 }

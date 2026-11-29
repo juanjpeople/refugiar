@@ -1,5 +1,10 @@
+import { Suspense } from "react";
 import { GardenPage } from "@/features/garden/components/GardenPage";
 
 export default function Page() {
-  return <GardenPage />;
+  return (
+    <Suspense fallback={null}>
+      <GardenPage />
+    </Suspense>
+  );
 }
