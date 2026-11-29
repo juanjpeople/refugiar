@@ -31,6 +31,7 @@ const WRITE: Record<SyncTable, readonly Permission[]> = {
   shoppingCandidates: ["shopping.manage", "inventory.consume", "inventory.adjust"],
   events: ["calendar.manage"],
   recipes: ["recipes.manage"],
+  garden: ["garden.manage"],
   // Las fotos validan el permiso de su dueño abajo.
   photos: ["recipes.manage"],
   comments: ["comments.create"],
@@ -51,6 +52,9 @@ export function isAllowed(author: SyncAuthor, change: Change, existing: Row | un
   const actor = { id: author.userId, name: "", role: author.role };
   const any = (permissions: readonly Permission[]) => permissions.length === 0 || permissions.some((permission) => can(actor, permission));
 
+  if (change.t === "garden" && (change.id.startsWith("grant:") || change.f?.kind === "grant" || existing?.kind === "grant")) {
+    return can(actor, "members.manage");
+  }
   if (change.t === "photos") {
     // Un borrado puede llegar cuando la foto ya no está en este dispositivo. Exigir
     // ambos permisos cubre todos sus dueños posibles sin descartar el resto del lote.
@@ -61,7 +65,7 @@ export function isAllowed(author: SyncAuthor, change: Change, existing: Row | un
       change.u?.some((field) => field === "ownerType" || field === "ownerId"))) return false;
     return ownerType === "project" ? can(actor, "projects.manage") : ownerType === "container" ? can(actor, "storage.manage")
       : ownerType === "item" ? can(actor, "inventory.adjust") : ownerType === "emergency" ? can(actor, "calendar.manage")
-      : ownerType === "recipe" && can(actor, "recipes.manage");
+      : ownerType === "garden" ? can(actor, "garden.manage") : ownerType === "recipe" && can(actor, "recipes.manage");
   }
 
   // Etiquetas impresas en blanco (`label:<código>`): son del inventario, no del calendario.

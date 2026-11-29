@@ -72,3 +72,4 @@ export { EmergencyAction } from "./EmergencyAction";
 export { EmergencyIllustration, type EmergencyIllustrationKind } from "./EmergencyIllustration";
 export { PlaceRadar, type RadarPoint } from "./PlaceRadar";
 export { StorageGuide } from "./StorageGuide";
+export { GardenMap } from "./GardenMap";

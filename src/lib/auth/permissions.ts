@@ -18,6 +18,7 @@ export type Role = (typeof ROLES)[number];
 
 /** Las etiquetas de roles y permisos están en el diccionario: `t(`roles.${role}`)`, `t(`permissions.${permission}`)`. */
 export const PERMISSIONS = [
+  "garden.manage",
   "inventory.view",
   "inventory.create",
   "inventory.adjust",
@@ -47,6 +48,7 @@ const ALL_PERMISSIONS: readonly Permission[] = PERMISSIONS;
 const ROLE_PERMISSIONS: Record<Role, ReadonlySet<Permission>> = {
   admin: new Set(ALL_PERMISSIONS),
   adult: new Set([
+    "garden.manage",
     "inventory.view",
     "inventory.create",
     "inventory.adjust",

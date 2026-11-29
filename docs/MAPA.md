@@ -11,7 +11,7 @@ probable. Si ves que es falso, corregilo acá.
 
 - **App**: Next.js exportado como sitio estático (`out/`), antd 6, textos en `src/i18n/messages`
   (`es.ts` manda, `en.ts` con las mismas claves). Funciona sin Internet.
-- **Datos**: todo vive en el dispositivo, en IndexedDB con Dexie (`src/lib/db.ts`, esquema v19).
+- **Datos**: todo vive en el dispositivo, en IndexedDB con Dexie (`src/lib/db.ts`, esquema v20).
   Cada sección escribe solo desde su `service.ts`, que también revisa permisos
   (`src/lib/auth/permissions.ts`).
 - **Nube (optativa)**: Cloudflare Worker + D1 + Durable Objects (`server/`). Sincroniza cambios
@@ -39,6 +39,7 @@ Cada sección vive en `src/features/<sección>/` con `domain.ts` (reglas, sin Re
 | Recetas | `/recetas` (+ `ver`, `editar`, `semana`) | `features/recipes`, `features/comments` | `recipes`, `comments` | Hecho | [recetas](features/recetas.md) |
 | Calendario | `/calendario` | `features/calendar` | `events`, `houseSettings` `calendar` | Hecho. Los avisos de Android no se probaron en un teléfono | [calendario](features/calendario.md) |
 | Escuela | `/escuela` | `features/school` | `houseSettings` `school:<persona>` + eventos de clase | Hecho. Faltan los chicos reales en la casa de Juanjo | [escuela](features/escuela.md) |
+| Huerta y Jardín | `/huerta` | `features/garden` | `garden`, `photos` | Implementado en la tanda de Huerta. Pendiente de prueba en celular | [huerta](features/huerta.md) |
 | Mascotas | `/mascotas` | `features/pets` | `houseSettings` `pet:<id>` | Hecho | [mascotas](features/mascotas.md) |
 | Proyectos | `/proyectos` (+ `ver`) | `features/projects` | `projects` | Hecho | [proyectos](features/proyectos.md) |
 | Emergencias | `/emergencias` (+ `imprimir`) | `features/emergency` | `houseSettings` `emergency:<sección>:<id>` | En PR #109, sin probar en la UI | [emergencias](features/emergencias.md) |

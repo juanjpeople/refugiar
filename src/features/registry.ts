@@ -5,6 +5,7 @@ import { useProjectSearch } from "./projects/palette";
 import { useRecipeSearch } from "./recipes/palette";
 import { useShoppingSearch } from "./shopping/palette";
 import { useStorageSearch } from "./storage/palette";
+import { useGardenSearch } from "./garden/palette";
 import { usePetSearch } from "./pets/palette";
 import { useEmergencySearch } from "./emergency/palette";
 
@@ -26,6 +27,7 @@ export function useFeatureSearch(context: SearchContext): FeatureSearch[] {
     useShoppingSearch(context),
     useProjectSearch(context),
     usePetSearch(context),
+    useGardenSearch(context),
     useEmergencySearch(context),
   ];
 }

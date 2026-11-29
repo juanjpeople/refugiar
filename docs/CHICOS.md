@@ -4,12 +4,13 @@ Qué ve un chico, cómo se cuida el paso a los perfiles de grandes y qué pasa c
 
 ## Qué ve un chico
 
-Un perfil con rol **Chico** ve su día y nada más:
+Desde el perfil **Chico** se puede entrar a estas secciones:
 
-- **Inicio**: su escuela de hoy, lo que viene en los próximos días y accesos a Escuela, Calendario y Recetas.
+- **Inicio**: su escuela de hoy, lo que viene en los próximos días y accesos a Escuela, Calendario, Recetas y Huerta.
 - **Escuela**: su horario, sus materias y cómo llega.
 - **Calendario**: lo de toda la casa (sin participantes) y lo suyo. Los eventos de otra persona no aparecen.
 - **Recetas**: las ve y opina con caritas o comentarios.
+- **Huerta y Jardín**: consulta la misma huerta que los grandes. Si el administrador lo habilita en Huerta → Familia, puede registrar riegos y fotos propios. [Detalle](features/huerta.md).
 
 No ve Inventario, Compras ni Proyectos, ni entra por un enlace o un QR impreso: la página dice "Sin acceso".
 Los permisos salen de una sola política (`src/lib/auth/permissions.ts`).

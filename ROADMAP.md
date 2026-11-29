@@ -115,6 +115,8 @@ ver un dato. Revisar Inicio y la búsqueda con los nombres que hayan funcionado 
 
 ## Historial
 
+✅ Hecho en esta tanda. [Huerta y Jardín](docs/features/huerta.md) incorpora croquis en cm, lotes, bitácora con cámara, banco de semillas, cosechas y catas. Las fichas de productos guardan la dosis de etiqueta, el cultivo, la carencia y sus artículos. Incluye preparados de la casa, campos configurables, calendario regional y biblioteca offline. Toda la casa puede consultar. Los adultos cultivan y el administrador puede habilitar riegos y fotos a cada chico. Pendiente de prueba en el jardín desde el celular.
+
 ✅ Hecho el 2026-11-28. Guías ilustradas de etiquetas y códigos en Inventario, revisión común de faltantes para receta y menú semanal, vocabulario en Design y formatos regionales en Compartir, Proyectos, Compras y Calendario. Falta la prueba del dueño con una etiqueta física y una compra.
 
 | **Versión / Hito** | **Alcance técnico implementado** | **Estado CI** |

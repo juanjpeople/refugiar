@@ -9,7 +9,7 @@
  */
 
 /** `emergency`: copias de documentos de Emergencias (el dueño es su ficha en `houseSettings`). */
-export type PhotoOwner = "recipe" | "container" | "project" | "item" | "emergency";
+export type PhotoOwner = "recipe" | "container" | "project" | "item" | "emergency" | "garden";
 
 export interface Photo {
   id: string;
@@ -25,6 +25,10 @@ export interface Photo {
   key?: string;
   /** Los bytes ya están en la nube (cifrados): los demás dispositivos los pueden bajar. */
   uploaded?: boolean;
+  gardener?: string;
+  sealedFull?: Blob;
+  sealedThumb?: Blob;
+  thumbConfirmed?: boolean;
   /** Formato de la imagen (`image/webp`, `image/jpeg`), para mostrarla al bajarla. */
   mime?: string;
   width: number;
