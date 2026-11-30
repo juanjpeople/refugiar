@@ -171,7 +171,7 @@ function GardenDashboard({ initialId }: { initialId: string }) {
   const [bedId, setBed] = useState("");
   const [lotId, setLot] = useState("");
   const [careFilter, setCareFilter] = useState<CareFilter>("all");
-  const [suggested, setSuggested] = useState<string>();
+  const [suggested, setSuggested] = useState<Record<string, unknown>>();
   const [editingId, setEditingId] = useState<string>();
   const [bedEntry, setBedEntry] = useState(false);
   const [editor, setEditor] = useState<Editor>();
@@ -699,6 +699,7 @@ function GardenDashboard({ initialId }: { initialId: string }) {
                     >
                       {other.species} · {t(match.label)}
                     </Tag>
+                    {match.guide && <Typography.Text>{t(match.guide)}</Typography.Text>}
                     {match.source && (
                       <Typography.Link href={match.source} target="_blank" rel="noreferrer">
                         {t("garden.source")}
@@ -1068,8 +1069,8 @@ function GardenDashboard({ initialId }: { initialId: string }) {
                   products={key === "materials"}
                   rows={rows}
                   manage={manage}
-                  edit={(mode, id, title) => {
-                    setSuggested(title);
+                  edit={(mode, id, prefill) => {
+                    setSuggested(prefill);
                     setEditingId(id);
                     setEditor(mode);
                   }}

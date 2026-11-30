@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { GardenMap, SeasonBar } from "@/components/ui";
+import { GardenLibrary } from "@/features/garden/components/GardenLibrary";
 import { useT } from "@/i18n";
 import { DemoBlock } from "./DemoBlock";
 
@@ -80,6 +81,14 @@ export function GardenFlow() {
             },
           ]}
         />
+      </DemoBlock>
+      <DemoBlock
+        id="biblioteca-huerta"
+        title={t("garden.library")}
+        description={t("garden.guideFilter")}
+        code="<GardenLibrary rows={[]} manage={false} edit={() => {}} />"
+      >
+        <GardenLibrary rows={[]} manage={false} edit={() => {}} />
       </DemoBlock>
     </>
   );

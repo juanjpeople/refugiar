@@ -35,8 +35,23 @@ export const families = [
 ] as const;
 export type Family = (typeof families)[number];
 
+/** Fichas de cocina de la Biblioteca de huerta (`garden.<clave>Title` / `Body`). */
+export const kitchenGuides = [
+  "tomatoGuide",
+  "pepperGuide",
+  "chardGuide",
+  "squashGuide",
+  "parsleyGuide",
+  "basilGuide",
+  "oreganoGuide",
+  "rosemaryGuide",
+] as const;
+export type KitchenGuide = (typeof kitchenGuides)[number];
+
 export interface Crop {
   id: string;
+  /** Ficha de la Biblioteca que cuenta su uso en la cocina. */
+  kitchen?: KitchenGuide;
   name: Text;
   aliases: string[];
   group: CropGroup;
@@ -66,6 +81,7 @@ export interface Crop {
 export const crops: Crop[] = [
   {
     id: "tomato",
+    kitchen: "tomatoGuide",
     name: { es: "Tomate", en: "Tomato" },
     aliases: ["tomato", "tomate cherry", "cherry"],
     group: "fruit",
@@ -102,6 +118,7 @@ export const crops: Crop[] = [
   },
   {
     id: "pepper",
+    kitchen: "pepperGuide",
     name: { es: "Pimiento", en: "Pepper" },
     aliases: ["pepper", "morrón", "morron", "ají", "aji", "chile"],
     group: "fruit",
@@ -192,6 +209,7 @@ export const crops: Crop[] = [
   },
   {
     id: "squash",
+    kitchen: "squashGuide",
     name: { es: "Zapallo", en: "Squash" },
     aliases: [
       "squash",
@@ -486,6 +504,7 @@ export const crops: Crop[] = [
   },
   {
     id: "chard",
+    kitchen: "chardGuide",
     name: { es: "Acelga", en: "Chard" },
     aliases: ["chard", "swiss chard"],
     group: "leaf",
@@ -849,6 +868,7 @@ export const crops: Crop[] = [
   },
   {
     id: "parsley",
+    kitchen: "parsleyGuide",
     name: { es: "Perejil", en: "Parsley" },
     aliases: ["parsley"],
     group: "herb",
@@ -899,6 +919,7 @@ export const crops: Crop[] = [
   },
   {
     id: "basil",
+    kitchen: "basilGuide",
     name: { es: "Albahaca", en: "Basil" },
     aliases: ["basil"],
     group: "herb",
@@ -926,6 +947,70 @@ export const crops: Crop[] = [
       {
         es: "No tolera heladas ni noches frías.",
         en: "It can't take frost or cold nights.",
+      },
+    ],
+  },
+  {
+    id: "oregano",
+    kitchen: "oreganoGuide",
+    name: { es: "Orégano", en: "Oregano" },
+    aliases: ["oregano"],
+    group: "herb",
+    family: "lamiaceae",
+    season: "cool",
+    propagation: "plug",
+    days: 90,
+    nurseryDays: 45,
+    spacing: { plant: 30, row: 40 },
+    depth: 0.5,
+    sun: "full",
+    seedYears: 3,
+    windows: { nursery: [8, 9], transplant: [3, 4, 9, 10] },
+    companions: ["tomato", "pepper", "eggplant"],
+    avoid: [],
+    tips: [
+      {
+        es: "Es perenne: una planta dura varios años.",
+        en: "It's perennial: one plant lasts several years.",
+      },
+      {
+        es: "Le sobra el agua más que le falta. Regá cuando la tierra esté seca.",
+        en: "Too much water hurts it more than too little. Water when the soil is dry.",
+      },
+      {
+        es: "Se multiplica fácil dividiendo la mata en otoño.",
+        en: "It's easy to multiply by dividing the clump in autumn.",
+      },
+    ],
+  },
+  {
+    id: "rosemary",
+    kitchen: "rosemaryGuide",
+    name: { es: "Romero", en: "Rosemary" },
+    aliases: ["rosemary"],
+    group: "herb",
+    family: "lamiaceae",
+    season: "cool",
+    propagation: "cutting",
+    days: 120,
+    spacing: { plant: 60, row: 80 },
+    depth: 0,
+    sun: "full",
+    windows: { transplant: [3, 4, 9, 10] },
+    companions: ["cabbage", "carrot", "bean"],
+    avoid: [],
+    tips: [
+      {
+        es: "Es un arbusto perenne. Elegí un lugar definitivo con sol.",
+        en: "It's a perennial shrub. Pick a permanent sunny spot.",
+      },
+      {
+        es: "Un esqueje de 10 cm en arena húmeda enraíza en pocas semanas.",
+        en: "A 10 cm cutting in moist sand roots in a few weeks.",
+      },
+      {
+        es: "No tolera el encharcamiento.",
+        en: "It can't stand waterlogged soil.",
       },
     ],
   },
