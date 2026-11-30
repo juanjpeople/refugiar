@@ -1,11 +1,14 @@
 "use client";
 
-import { Button, Card, Col, Flex, Row, Select, Tag, Typography, theme } from "antd";
+import { Button, Card, Col, Flex, Input, Row, Select, Tag, Typography, theme } from "antd";
 import { CalendarDays, Plus } from "lucide-react";
 import { useState } from "react";
-import { Callout, SectionHeader } from "@/components/ui";
+import { Callout, SeasonBar, SectionHeader } from "@/components/ui";
 import { useI18n } from "@/i18n";
 import type { MessageKey } from "@/i18n";
+import type { Locale } from "@/i18n/config";
+import { cropWindows, crops, cropsForMonth, findCrop, type Crop, type WindowKind } from "../crops";
+import { CropSheet, seasonSegments } from "./CropCard";
 
 import { regions, type GardenRow, type SowingWindow } from "../domain";
 const guides: { region: string; months: number[]; key: MessageKey; source: string }[] = [
@@ -97,6 +100,21 @@ export function CalendarGuide({
   const { t, locale } = useI18n();
   const { token } = theme.useToken();
   const [month, setMonth] = useState(new Date().getMonth() + 1);
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState<Crop>();
+  const lang = locale as Locale;
+  const monthName = new Date(2020, month - 1, 1).toLocaleString(locale, { month: "long" });
+  const sow = cropsForMonth(region, month);
+  const basis = cropWindows(crops[0], region).basis;
+  const q = query.trim();
+  const listed = q
+    ? crops.filter((c) => c === findCrop(q) || c.name[lang].toLocaleLowerCase().includes(q.toLocaleLowerCase()))
+    : crops;
+  const kindLabel: Record<WindowKind, MessageKey> = {
+    direct: "garden.kindDirect",
+    nursery: "garden.kindNursery",
+    transplant: "garden.kindTransplant",
+  };
   const station = frost[regions.indexOf(region)];
   const day = (value: string) =>
     new Date("2000-" + value + "T12:00:00").toLocaleDateString(locale, { month: "short", day: "numeric" });
@@ -142,6 +160,16 @@ export function CalendarGuide({
               />
             </Col>
           </Row>
+          <Callout tone="neutral">
+            {t(
+              basis === "reference"
+                ? "garden.basisReference"
+                : basis === "adapted"
+                  ? "garden.basisAdapted"
+                  : "garden.basisTemperate",
+              { region },
+            )}
+          </Callout>
           {localWindows.map((w) => (
             <Card
               size="small"
@@ -158,6 +186,34 @@ export function CalendarGuide({
               </Flex>
             </Card>
           ))}
+          <Flex vertical gap={token.marginXS}>
+            <Typography.Title level={5} style={{ margin: 0 }}>
+              {t("garden.sowThisMonth", { month: monthName })}
+            </Typography.Title>
+            <Typography.Text type="secondary">{t("garden.sowThisMonthHint")}</Typography.Text>
+            {(Object.keys(sow) as WindowKind[])
+              .filter((kind) => sow[kind].length)
+              .map((kind) => (
+                <Flex key={kind} vertical gap={token.marginXXS}>
+                  <Typography.Text strong>{t(kindLabel[kind])}</Typography.Text>
+                  <Flex wrap gap={token.marginXXS}>
+                    {sow[kind].map((c) => (
+                      <Button key={c.id} size="small" onClick={() => setOpen(c)}>
+                        {c.name[lang]}
+                      </Button>
+                    ))}
+                  </Flex>
+                </Flex>
+              ))}
+            {!sow.direct.length && !sow.nursery.length && !sow.transplant.length && (
+              <Typography.Text type="secondary">{t("garden.nothingToSow")}</Typography.Text>
+            )}
+          </Flex>
+          {visible.length > 0 && (
+            <Typography.Title level={5} style={{ margin: 0 }}>
+              {t("garden.localNotes")}
+            </Typography.Title>
+          )}
           {visible.map((g) => (
             <Card size="small" key={g.key}>
               <Flex vertical gap={token.marginXXS} align="start">
@@ -168,9 +224,6 @@ export function CalendarGuide({
               </Flex>
             </Card>
           ))}
-          {!visible.length && !localWindows.length && (
-            <Typography.Text type="secondary">{t("garden.unknown")}</Typography.Text>
-          )}
           {station && (
             <Callout tone="neutral">
               {t("garden.frost", {
@@ -190,6 +243,32 @@ export function CalendarGuide({
           )}
         </Flex>
       </Card>
+      <Card title={t("garden.yearView")}>
+        <Flex vertical gap={token.margin}>
+          <Input.Search
+            allowClear
+            aria-label={t("garden.cropSearch")}
+            placeholder={t("garden.cropSearch")}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          {listed.length === 0 && <Typography.Text type="secondary">{t("garden.cropNone")}</Typography.Text>}
+          {listed.map((c) => (
+            <Flex key={c.id} vertical gap={token.marginXXS}>
+              <Flex justify="space-between" align="center" gap={token.marginXS}>
+                <Typography.Link onClick={() => setOpen(c)}>{c.name[lang]}</Typography.Link>
+                <Tag>{t(`garden.families.${c.family}`)}</Tag>
+              </Flex>
+              <SeasonBar
+                label={c.name[lang]}
+                current={month}
+                segments={seasonSegments(cropWindows(c, region).windows, t)}
+              />
+            </Flex>
+          ))}
+        </Flex>
+      </Card>
+      <CropSheet crop={open} region={region} close={() => setOpen(undefined)} />
     </Flex>
   );
 }

@@ -1,0 +1,159 @@
+"use client";
+
+import { Flex, Modal, Tag, Typography, theme } from "antd";
+import { SeasonBar, type SeasonSegment } from "@/components/ui";
+import { useI18n } from "@/i18n";
+import type { Locale } from "@/i18n/config";
+import type { Translator } from "@/i18n/translate";
+import { cropName, cropWindows, type Crop, type Windows } from "../crops";
+import { planner } from "../reference";
+
+export function seasonSegments(
+  windows: Windows,
+  t: Translator,
+): SeasonSegment[] {
+  return [
+    {
+      key: "nursery",
+      label: t("garden.kindNursery"),
+      months: windows.nursery ?? [],
+      color: "gold",
+    },
+    {
+      key: "transplant",
+      label: t("garden.kindTransplant"),
+      months: windows.transplant ?? [],
+      color: "blue",
+    },
+    {
+      key: "direct",
+      label: t("garden.kindDirect"),
+      months: windows.direct ?? [],
+      color: "green",
+    },
+  ];
+}
+
+/** Datos de la guía de un cultivo: calendario, distancias, asociaciones y consejos. */
+export function CropFacts({
+  crop,
+  region,
+  compact,
+}: {
+  crop: Crop;
+  region: string;
+  compact?: boolean;
+}) {
+  const { t, locale } = useI18n();
+  const { token } = theme.useToken();
+  const lang = locale as Locale;
+  const { windows } = cropWindows(crop, region);
+  const names = (ids: string[]) => ids.map((id) => cropName(id, lang));
+  return (
+    <Flex vertical gap={token.marginSM}>
+      <Flex wrap gap={token.marginXXS}>
+        <Tag color={crop.season === "warm" ? "orange" : "cyan"}>
+          {t(
+            crop.season === "warm" ? "garden.seasonWarm" : "garden.seasonCool",
+          )}
+        </Tag>
+        <Tag>
+          {t("garden.familyLabel")}: {t(`garden.families.${crop.family}`)}
+        </Tag>
+        <Tag>
+          {t(crop.sun === "full" ? "garden.sunFull" : "garden.sunPartial")}
+        </Tag>
+      </Flex>
+      {!compact && (
+        <SeasonBar
+          label={t("garden.yearView")}
+          current={new Date().getMonth() + 1}
+          segments={seasonSegments(windows, t)}
+        />
+      )}
+      <Flex vertical gap={token.marginXXS}>
+        <Typography.Text>
+          {t("garden.daysToHarvest", { n: crop.days })}
+        </Typography.Text>
+        {crop.nurseryDays && crop.windows.nursery && (
+          <Typography.Text>
+            {t("garden.nurseryFor", { n: crop.nurseryDays })}
+          </Typography.Text>
+        )}
+        <Typography.Text>{t("garden.spacing", crop.spacing)}</Typography.Text>
+        <Typography.Text>
+          {crop.depth > 0
+            ? t("garden.depth", { cm: crop.depth.toLocaleString(locale) })
+            : t("garden.depthSurface")}
+        </Typography.Text>
+        {!compact && crop.seedYears && (
+          <Typography.Text type="secondary">
+            {t("garden.seedYears", { n: crop.seedYears })}
+          </Typography.Text>
+        )}
+      </Flex>
+      {crop.companions.length > 0 && (
+        <Flex wrap gap={token.marginXXS} align="center">
+          <Typography.Text type="secondary">
+            {t("garden.companions")}
+          </Typography.Text>
+          {names(crop.companions).map((n) => (
+            <Tag key={n} color="success">
+              {n}
+            </Tag>
+          ))}
+        </Flex>
+      )}
+      {crop.avoid.length > 0 && (
+        <Flex wrap gap={token.marginXXS} align="center">
+          <Typography.Text type="secondary">
+            {t("garden.avoid")}
+          </Typography.Text>
+          {names(crop.avoid).map((n) => (
+            <Tag key={n} color="warning">
+              {n}
+            </Tag>
+          ))}
+        </Flex>
+      )}
+      <Flex vertical gap={token.marginXXS}>
+        <Typography.Text strong>{t("garden.tips")}</Typography.Text>
+        <ul style={{ margin: 0, paddingInlineStart: token.paddingLG }}>
+          {crop.tips.map((tip) => (
+            <li key={tip.es}>
+              <Typography.Text>{tip[lang]}</Typography.Text>
+            </li>
+          ))}
+        </ul>
+      </Flex>
+      <Typography.Text type="secondary">
+        {t("garden.cropSource")}{" "}
+        <Typography.Link href={planner} target="_blank" rel="noreferrer">
+          {t("garden.source")}
+        </Typography.Link>
+      </Typography.Text>
+    </Flex>
+  );
+}
+
+export function CropSheet({
+  crop,
+  region,
+  close,
+}: {
+  crop?: Crop;
+  region: string;
+  close: () => void;
+}) {
+  const { locale } = useI18n();
+  return (
+    <Modal
+      open={Boolean(crop)}
+      title={crop?.name[locale as Locale]}
+      footer={null}
+      onCancel={close}
+    >
+      {crop && <CropFacts crop={crop} region={region} />}
+    </Modal>
+  );
+}

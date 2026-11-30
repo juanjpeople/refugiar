@@ -1,6 +1,6 @@
+import { findCrop } from "./crops";
 import type { Bed, Care, GardenRow, Lot, Rectangle } from "./domain";
 export const planner = "https://www.argentina.gob.ar/sites/default/files/planifica_tu_huerta.pdf";
-const cultivation = "https://www.argentina.gob.ar/sites/default/files/2023/08/script-tmp-huerta_organica.pdf";
 const walnut = "https://hort.extension.wisc.edu/articles/black-walnut-toxicity/";
 
 export function neighbours(a: Rectangle, b: Rectangle) {
@@ -14,49 +14,23 @@ export function neighbours(a: Rectangle, b: Rectangle) {
 }
 function speciesKey(name: string) {
   const species = name.trim().toLowerCase();
-  const aliases: Record<string, string> = {
-    radish: "rabanito",
-    lettuce: "lechuga",
-    parsley: "perejil",
-    tomato: "tomate",
-    "black walnut": "nogal negro",
-    carrot: "zanahoria",
-    pepper: "pimiento",
-    chard: "acelga",
-    "swiss chard": "acelga",
-    spinach: "espinaca",
-    beet: "remolacha",
-    beetroot: "remolacha",
-    basil: "albahaca",
-    arugula: "rúcula",
-    rocket: "rúcula",
-    rucula: "rúcula",
-  };
-  return aliases[species] ?? species;
+  return species === "black walnut" ? "nogal negro" : (findCrop(species)?.id ?? species);
 }
+/** Asociación entre dos especies según la guía de cultivos (o el caso del nogal negro). */
 export function pairing(left: string, right: string) {
+  const a = findCrop(left);
+  const b = findCrop(right);
+  if (a && b && (a.companions.includes(b.id) || b.companions.includes(a.id)))
+    return { label: "garden.goodPair", source: planner } as const;
+  if (a && b && (a.avoid.includes(b.id) || b.avoid.includes(a.id)))
+    return { label: "garden.badPair", source: planner } as const;
   const pair = [speciesKey(left), speciesKey(right)].sort().join("/");
-  if (["lechuga/rabanito", "rabanito/zanahoria", "perejil/tomate"].includes(pair))
-    return { label: "garden.goodPair", source: cultivation } as const;
-  if (["nogal negro/tomate", "nogal negro/pimiento"].includes(pair))
+  if (["nogal negro/tomato", "nogal negro/pepper"].includes(pair))
     return { label: "garden.badPair", source: walnut } as const;
   return { label: "garden.unknownPair", source: undefined } as const;
 }
 export function seedLife(species: string) {
-  const years: Record<string, number> = {
-    rabanito: 4,
-    perejil: 2,
-    lechuga: 3,
-    acelga: 4,
-    espinaca: 3,
-    zanahoria: 3,
-    remolacha: 4,
-    tomate: 4,
-    pimiento: 2,
-    albahaca: 4,
-    rúcula: 4,
-  };
-  return years[speciesKey(species)];
+  return findCrop(species)?.seedYears;
 }
 export function season(date: string) {
   const month = Number(date.slice(5, 7));

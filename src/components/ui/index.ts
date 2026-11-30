@@ -73,3 +73,4 @@ export { EmergencyIllustration, type EmergencyIllustrationKind } from "./Emergen
 export { PlaceRadar, type RadarPoint } from "./PlaceRadar";
 export { StorageGuide } from "./StorageGuide";
 export { GardenMap } from "./GardenMap";
+export { SeasonBar, type SeasonSegment } from "./SeasonBar";
