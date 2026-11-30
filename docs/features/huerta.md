@@ -17,7 +17,7 @@ La sección está implementada en `/huerta`. Desde el celular, abrí **Más → 
 
 ## Guía de cultivos
 
-`src/features/garden/crops.ts` trae 32 cultivos comunes en Argentina, incluidos en la app y legibles sin conexión. Cada uno tiene nombre, sinónimos, familia botánica, estación (cálida o fresca), forma de reproducción, días a cosecha, días de almácigo, distancias entre plantas e hileras, profundidad, sol, vida de la semilla, meses de siembra directa, almácigo y trasplante, asociaciones y consejos en español e inglés.
+`src/features/garden/crops.ts` trae 35 cultivos comunes en Argentina, incluidos en la app y legibles sin conexión. Cada uno tiene nombre, sinónimos, familia botánica, estación (cálida o fresca), forma de reproducción, días a cosecha, días de almácigo, distancias entre plantas e hileras, profundidad, sol, vida de la semilla, meses de siembra directa, almácigo y trasplante, asociaciones y consejos en español e inglés.
 
 - **De dónde salen los meses.** AMBA / Pampa húmeda sigue el planificador de ProHuerta. Patagonia y NEA se adaptan por estación del cultivo: lo cálido espera las heladas y lo fresco evita el calor fuerte. Algunos cultivos traen su ventana regional propia (arveja, haba y cebolla en Patagonia; ajo en NEA). Cuyo y NOA usan el calendario templado. La pantalla lo aclara en cada región.
 - **Al crear un lote**, **Cultivo de la guía** completa especie, grupo, días y forma de reproducción. Sugiere plantas según la parcela y las distancias. Avisa si el mes no figura en la guía para esa región y si en el sector hubo la misma familia en los últimos 12 meses. Todo se puede cambiar. La especie sigue siendo texto libre.
@@ -31,6 +31,10 @@ En **Biblioteca de huerta**, probá buscar «tuco», «pascualina» o «humita»
 Antes de dibujar los lotes, buscá «asociación» para leer cómo distribuir una chacra de maíz, poroto trepador y zapallo, o un cantero de tomate, lechuga y remolacha. Al registrar dos especies de uno de esos grupos en parcelas con borde común, el croquis muestra el consejo y su fuente. Para el poroto, indicá «poroto trepador» cuando sea de enrame.
 
 Buscá «compostera» para elegir entre balde con bandeja para balcón, dos cajones para patio o pila sobre tierra. Desde cualquiera de esas fichas, un adulto puede tocar **Registrar preparado** y llevar el seguimiento de su compost.
+
+Las fichas de cocina tienen **Ver ficha del cultivo**, con el calendario de tu región, distancias y consejos. La ficha del cultivo, a su vez, muestra su uso en la cocina. Orégano y romero también están en la guía, así que aparecen en el calendario y al crear un lote. Cuando buscás en la Biblioteca, también aparecen los **Cultivos de la guía** que coinciden, aunque no tengan ficha de cocina.
+
+**Registrar preparado** desde una compostera (o desde compost y borra) completa lugar, materiales, método, fecha y próxima revisión (7 días en balde o borra, 14 en cajones o pila). Todo se puede cambiar antes de guardar. Ese preparado aparece en **Hoy en la huerta** cuando se acerca la revisión.
 
 Las fichas quedan disponibles sin conexión. Para profundizar, consultá el [manual de cultivos del INTA](https://www.argentina.gob.ar/sites/default/files/2023/08/script-tmp-manual_de_cultivos_para_la_huerta_organica_familiar_-.pdf), las [asociaciones de primavera](https://www.argentina.gob.ar/node/347616) y la [guía de compostaje doméstico](https://www.argentina.gob.ar/noticias/compost-como-transformar-residuos-organicos-en-abono).
 

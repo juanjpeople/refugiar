@@ -116,6 +116,16 @@ export function CropFacts({
           ))}
         </Flex>
       )}
+      {crop.kitchen && (
+        <Flex vertical gap={token.marginXXS}>
+          <Typography.Text strong>
+            {t("garden.inKitchen")}: {t(`garden.${crop.kitchen}Title`)}
+          </Typography.Text>
+          {!compact && (
+            <Typography.Text>{t(`garden.${crop.kitchen}Body`)}</Typography.Text>
+          )}
+        </Flex>
+      )}
       <Flex vertical gap={token.marginXXS}>
         <Typography.Text strong>{t("garden.tips")}</Typography.Text>
         <ul style={{ margin: 0, paddingInlineStart: token.paddingLG }}>

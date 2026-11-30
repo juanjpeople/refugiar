@@ -339,7 +339,18 @@ export const es = {
     "todaySow": "Para sembrar en {month}: {crops}.",
     "todayMore": "{n} más",
     "openCalendar": "Ver calendario",
-    "openLot": "Abrir"
+    "openLot": "Abrir",
+    "inKitchen": "En la cocina",
+    "guideCrops": "Cultivos de la guía",
+    "binPlaceBalcony": "Balcón",
+    "binPlacePatio": "Patio",
+    "binPlaceGarden": "Jardín",
+    "balconyBinIngredients": "Cáscaras de fruta y verdura, yerba y café usados, hojas secas o cartón sin plastificar",
+    "doubleBinIngredients": "Restos vegetales de cocina, hojas secas, pasto y ramitas",
+    "heapBinIngredients": "Pasto recién cortado, hojas secas y ramitas trituradas",
+    "coffeeIngredients": "Borra de café, hojas secas y pasto fresco",
+    "compostIngredients": "Restos vegetales de cocina y hojas secas",
+    "preparationPrefill": "Completamos materiales, método y próxima revisión con la ficha. Cambiá lo que no coincida con tu compostera."
   },
   sharing: {
     guestLimit: "Esta lista alcanzó el cupo de cambios. Conserva la última versión. Vas a poder marcar de nuevo a partir de: {date}.",

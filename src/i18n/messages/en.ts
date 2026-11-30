@@ -334,7 +334,18 @@ export const en: Messages = {
     "todaySow": "To sow in {month}: {crops}.",
     "todayMore": "{n} more",
     "openCalendar": "View calendar",
-    "openLot": "Open"
+    "openLot": "Open",
+    "inKitchen": "In the kitchen",
+    "guideCrops": "Crops in the guide",
+    "binPlaceBalcony": "Balcony",
+    "binPlacePatio": "Patio",
+    "binPlaceGarden": "Garden",
+    "balconyBinIngredients": "Fruit and vegetable peels, used yerba and coffee, dry leaves or uncoated cardboard",
+    "doubleBinIngredients": "Kitchen vegetable scraps, dry leaves, grass and twigs",
+    "heapBinIngredients": "Fresh grass clippings, dry leaves and shredded twigs",
+    "coffeeIngredients": "Coffee grounds, dry leaves and fresh grass",
+    "compostIngredients": "Kitchen vegetable scraps and dry leaves",
+    "preparationPrefill": "We filled in materials, method and next check from the card. Change anything that doesn't match your bin."
   },
   sharing: {
     guestLimit: "This list reached its change quota and kept its last version. You can check items again after: {date}.",

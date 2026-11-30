@@ -57,7 +57,8 @@ export function RecordForm({
 }: {
   editor: Editor;
   initial?: GardenRow;
-  suggested?: string;
+  /** Valores iniciales sugeridos para un registro nuevo (por ejemplo, desde una ficha). */
+  suggested?: Record<string, unknown>;
   cameraFile?: File;
   parent?: GardenRow;
   rows: GardenRow[];
@@ -193,7 +194,6 @@ export function RecordForm({
         layout="vertical"
         preserve={false}
         initialValues={{
-          name: suggested,
           areaType: "bed",
           status: "started",
           x:
@@ -213,6 +213,7 @@ export function RecordForm({
           year: dayjs().year(),
           appliesTo: "note",
           guideCrop: initial?.kind === "lot" ? findCrop(initial.species)?.id : undefined,
+          ...(initial ? {} : suggested),
           ...initial,
           ...(initial?.kind === "field" ? { unitLabel: initial.unit } : {}),
         }}
@@ -289,6 +290,9 @@ export function RecordForm({
         )}
         {editor === "preparation" && (
           <>
+            {!initial && suggested?.ingredients !== undefined && (
+              <Typography.Paragraph type="secondary">{t("garden.preparationPrefill")}</Typography.Paragraph>
+            )}
             {text("name")}
             {text("place")}
             {field("date", <Input type="date" />)}
