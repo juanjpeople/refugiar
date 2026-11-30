@@ -11,7 +11,18 @@ La sección está implementada en `/huerta`. Desde el celular, abrí **Más → 
 5. En **Biblioteca de huerta** podés buscar por síntoma o material (incluye ficha de cuidado y fertilización de césped). Las fichas incorporadas se leen sin conexión. **Guardar un artículo** conserva el título, el enlace y tus instrucciones en la casa. Podés asociar varios artículos guardados a un producto. La página original requiere conexión al abrir su enlace.
 6. Desde las fichas de compost y borra o desde Productos, **Registrar preparado** permite llevar materiales y cantidades, lugar, fecha, método, estado y próxima revisión. En Productos también podés crear campos de texto o número, con unidad y tipo de evento.
 7. En **Banco de semillas**, elegí compra, intercambio o cosecha propia. Vinculá el sobre al sembrar para descontar la cantidad. Si mediste germinación, guardá fecha, semillas ensayadas y germinadas. Los años de referencia son orientativos y dependen de la especie y la conservación.
-8. **Comparar cosechas y catas** reúne variedad, grupo de rotación, temporada, sustrato, aplicaciones, rendimiento, cantidad de muestras y comentarios por autor. El calendario usa la región que elijas y el mes local. Con **Agregar ventana de siembra local** podés guardar especie, variedad, meses, lugar, método y tus observaciones para consultarlas offline junto a las de referencia. Las heladas son medias históricas de una estación por región.
+8. **Comparar cosechas y catas** reúne variedad, grupo de rotación, temporada, sustrato, aplicaciones, rendimiento, cantidad de muestras y comentarios por autor.
+9. **Calendario de siembra.** Elegí región y mes. **Qué sembrar en {mes}** separa siembra directa, almácigo y trasplante. Tocá un cultivo para ver su ficha. El **Calendario anual** muestra una barra de doce meses por cultivo y se puede buscar. Con **Agregar ventana de siembra local** guardás especie, variedad, meses, lugar, método y observaciones, que aparecen arriba de la guía. Las notas de la zona y las heladas medias de una estación por región siguen debajo.
+10. **Hoy en la huerta** (arriba de Canteros) lista los almácigos listos para trasplantar, las cosechas estimadas de la semana, las carencias que terminan y los preparados por revisar. Cierra con lo que se siembra este mes. Sale solo de las fechas cargadas y de la guía. No usa el clima ni manda avisos.
+
+## Guía de cultivos
+
+`src/features/garden/crops.ts` trae 32 cultivos comunes en Argentina, incluidos en la app y legibles sin conexión. Cada uno tiene nombre, sinónimos, familia botánica, estación (cálida o fresca), forma de reproducción, días a cosecha, días de almácigo, distancias entre plantas e hileras, profundidad, sol, vida de la semilla, meses de siembra directa, almácigo y trasplante, asociaciones y consejos en español e inglés.
+
+- **De dónde salen los meses.** AMBA / Pampa húmeda sigue el planificador de ProHuerta. Patagonia y NEA se adaptan por estación del cultivo: lo cálido espera las heladas y lo fresco evita el calor fuerte. Algunos cultivos traen su ventana regional propia (arveja, haba y cebolla en Patagonia; ajo en NEA). Cuyo y NOA usan el calendario templado. La pantalla lo aclara en cada región.
+- **Al crear un lote**, **Cultivo de la guía** completa especie, grupo, días y forma de reproducción. Sugiere plantas según la parcela y las distancias. Avisa si el mes no figura en la guía para esa región y si en el sector hubo la misma familia en los últimos 12 meses. Todo se puede cambiar. La especie sigue siendo texto libre.
+- **En el lote** aparece la ficha resumida con consejos, distancias y asociaciones. **Ver ficha del cultivo** abre la ficha completa con el calendario de la región.
+- Las asociaciones entre lotes vecinos y la vida de la semilla del banco usan la misma guía. El lote no guarda el cultivo: se reconoce por la especie escrita, así que no hizo falta cambiar el esquema local.
 
 ## Arquitectura y privacidad
 
@@ -40,7 +51,7 @@ El administrador elige ayudantes en la pestaña Familia. Para una cuenta infanti
 | Producto, preparado y campos | El producto admite marca, artículo de Inventario, cultivo, instrucciones, g/L, ml/L, g/m² o ml/m², días de carencia, URL y artículos guardados. El preparado tiene lugar, materiales, método, estado y fecha de revisión. Los campos propios agregan mediciones o texto al tipo de evento elegido. El vínculo a Inventario identifica el insumo. Las aplicaciones conservan su cantidad en la bitácora. |
 | Cosecha y cata | Cada corte registra gramos, unidades o ambos. El rendimiento divide la suma de gramos por la superficie del lote en m². Las unidades se acumulan aparte. Las catas pertenecen a una cosecha y conservan la persona, fecha, sabor, textura, aroma y comentario. |
 | Banco de semillas | Un sobre guarda procedencia, año y cantidad aproximada en semillas. Cada lote lleva el sobre y la cantidad usada. El saldo se calcula desde las siembras, lo que conserva dos consumos registrados sin señal. El adulto puede corregir el recuento del sobre. |
-| Referencias | Las fichas y fuentes están incluidas en la app. El calendario parte de ejemplos regionales verificados para AMBA/Pampa húmeda, Cuyo, Patagonia, NOA y NEA. Indica cuando falta una ventana para ese mes. Las fechas de heladas identifican estación y período analizado. |
+| Referencias | Las fichas y fuentes están incluidas en la app. La guía de cultivos arma el calendario de cada región y aclara si el dato es de ProHuerta o adaptado. Las notas regionales con fuente propia se muestran debajo. Las fechas de heladas identifican estación y período analizado. |
 
 ## Fotos, mala señal y presupuesto
 
