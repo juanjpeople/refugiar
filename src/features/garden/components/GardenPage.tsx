@@ -65,6 +65,7 @@ import {
   areaM2,
   formatReadableDose,
   harvestDate,
+  regions,
   stages,
   type Action,
   type AreaType,
@@ -75,7 +76,10 @@ import {
 import { useGarden } from "../hooks";
 import { neighbours, pairing, planner, relevantLotHistory, seedLife } from "../reference";
 import { addGardenRecord, advanceStage, recordTransplant, removeCare, setGardenHelper } from "../service";
+import { findCrop, type Crop } from "../crops";
 import { CalendarGuide } from "./CalendarGuide";
+import { CropFacts, CropSheet } from "./CropCard";
+import { GardenToday } from "./GardenToday";
 import { GardenLibrary } from "./GardenLibrary";
 import { GardenReview } from "./GardenReview";
 import { PlantedOverview } from "./PlantedOverview";
@@ -182,6 +186,7 @@ function GardenDashboard({ initialId }: { initialId: string }) {
   const saving = useRef(false);
   const camera = useRef<HTMLInputElement>(null);
   const [cameraFile, setCameraFile] = useState<File>();
+  const [cropOpen, setCropOpen] = useState<Crop>();
 
   function recordAction(key: Editor, onBed = false) {
     setBedEntry(onBed);
@@ -340,9 +345,23 @@ function GardenDashboard({ initialId }: { initialId: string }) {
     : undefined;
 
   const isLawn = bed?.areaType === "lawn";
+  const settings = rows.find((r) => r.kind === "settings");
+  const region = (settings?.kind === "settings" && settings.region) || regions[0];
+  const lotCrop = lot ? findCrop(lot.species) : undefined;
 
   const garden = (
     <Flex vertical gap={token.margin}>
+      <GardenToday
+        rows={rows}
+        region={region}
+        openLot={(bId, lId) => {
+          setBed(bId);
+          setLot(lId);
+          setLimit(20);
+        }}
+        openCalendar={() => setTab("guide")}
+        openMaterials={() => setTab("materials")}
+      />
       {!bed ? (
         <Card>
           <EmptyState
@@ -650,6 +669,15 @@ function GardenDashboard({ initialId }: { initialId: string }) {
                 </Typography.Paragraph>
               )}
             </Flex>
+
+            {lotCrop && lot.stage !== "finished" && (
+              <Card size="small" title={t("garden.tips")}>
+                <Flex vertical gap={token.marginSM} align="start">
+                  <CropFacts crop={lotCrop} region={region} compact />
+                  <Button onClick={() => setCropOpen(lotCrop)}>{t("garden.viewCrop")}</Button>
+                </Flex>
+              </Card>
+            )}
 
             {lots
               .filter(
@@ -1011,7 +1039,7 @@ function GardenDashboard({ initialId }: { initialId: string }) {
                             {seedLife(p.species) && (
                               <Typography.Text type="secondary">
                                 {t("garden.referenceAge", {
-                                  years: seedLife(p.species),
+                                  years: seedLife(p.species) ?? 0,
                                   age: new Date().getFullYear() - p.year,
                                 })}{" "}
                                 <Typography.Link href={planner} target="_blank" rel="noreferrer">
@@ -1066,7 +1094,7 @@ function GardenDashboard({ initialId }: { initialId: string }) {
                     setEditingId(id);
                     setEditor("window");
                   }}
-                  region={rows.find((r) => r.kind === "settings")?.region}
+                  region={region}
                   manage={manage}
                   save={(region) => save({ kind: "settings", region })}
                 />
@@ -1126,6 +1154,8 @@ function GardenDashboard({ initialId }: { initialId: string }) {
             save={save}
           />
         )}
+
+        <CropSheet crop={cropOpen} region={region} close={() => setCropOpen(undefined)} />
 
         {stagePrompt && (
           <Modal

@@ -1,6 +1,6 @@
 "use client";
 
-import { Col, Form, Input, InputNumber, Modal, Row, Segmented, Select, Typography, theme } from "antd";
+import { Button, Col, Flex, Form, Input, InputNumber, Modal, Row, Segmented, Select, Typography, theme } from "antd";
 import dayjs from "dayjs";
 import { useEffect, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
@@ -8,6 +8,8 @@ import { Callout, GardenMap } from "@/components/ui";
 import { db } from "@/lib/db";
 import { useI18n } from "@/i18n";
 import type { MessageKey } from "@/i18n/translate";
+import type { Locale } from "@/i18n/config";
+import { crops, cropWindows, findCrop, suggestedPlants } from "../crops";
 import {
   actions,
   areaM2,
@@ -79,6 +81,32 @@ export function RecordForm({
   const watchLength = Form.useWatch("length", form);
   const product = rows.find((r) => r.id === productId && r.kind === "product");
   const packet = Form.useWatch("packet", form);
+  const watchSpecies = Form.useWatch("species", form);
+  const watchPlants = Form.useWatch("plantCount", form);
+  const lang = locale as Locale;
+  const region = rows.find((r) => r.kind === "settings")?.region ?? regions[0];
+  const lotCrop = editor === "lot" ? findCrop(watchSpecies ?? "") : undefined;
+  const lotDate: string =
+    applyDate || (initial?.kind === "lot" ? initial.date : undefined) || dayjs().format("YYYY-MM-DD");
+  const lotWidth = initial?.kind === "lot" ? initial.width : Number(watchWidth) || 0;
+  const lotLength = initial?.kind === "lot" ? initial.length : Number(watchLength) || 0;
+  const plants = lotCrop && lotWidth > 0 && lotLength > 0 ? suggestedPlants(lotCrop, lotWidth, lotLength) : 0;
+  const sameFamily =
+    lotCrop && lotCrop.family !== "other" && parent?.kind === "bed"
+      ? [
+          ...new Set(
+            rows
+              .filter((r) => r.kind === "lot" && r.parent === parent.id && r.id !== initial?.id)
+              .filter((r) => r.kind === "lot" && r.date <= lotDate && dayjs(lotDate).diff(dayjs(r.date), "day") <= 365)
+              .filter((r) => r.kind === "lot" && findCrop(r.species)?.family === lotCrop.family)
+              .map((r) => (r.kind === "lot" ? r.species : "")),
+          ),
+        ]
+      : [];
+  const lotMonth = Number(lotDate.slice(5, 7));
+  const inWindow =
+    !lotCrop ||
+    Object.values(cropWindows(lotCrop, region).windows).some((months) => months?.includes(lotMonth));
   const label = (key: string) => t(`garden.${key}` as MessageKey);
   const field = (name: string, input: React.ReactNode, required = true) => (
     <Form.Item name={name} label={label(name)} rules={[{ required, message: label("invalid") }]}>
@@ -184,12 +212,14 @@ export function RecordForm({
           months: [dayjs().month() + 1],
           year: dayjs().year(),
           appliesTo: "note",
+          guideCrop: initial?.kind === "lot" ? findCrop(initial.species)?.id : undefined,
           ...initial,
           ...(initial?.kind === "field" ? { unitLabel: initial.unit } : {}),
         }}
         onFinish={async (values) => {
           if (busy) return;
           setBusy(true);
+          delete values.guideCrop;
           const { text: note, custom, ...fields } = values;
           const measurements = definitions
             .filter((f) => custom?.[f.id] !== undefined && custom[f.id] !== "")
@@ -354,11 +384,65 @@ export function RecordForm({
                 false,
               )}
             {initial?.kind !== "lot" && packet && number("used", 1)}
+            <Form.Item name="guideCrop" label={label("guideCrop")} extra={t("garden.guideCropHint")}>
+              <Select
+                allowClear
+                showSearch
+                optionFilterProp="label"
+                options={crops
+                  .map((c) => ({ value: c.id, label: c.name[lang] }))
+                  .sort((a, b) => a.label.localeCompare(b.label, locale))}
+                onChange={(id) => {
+                  const crop = crops.find((c) => c.id === id);
+                  if (!crop) return;
+                  form.setFieldsValue({
+                    species: crop.name[lang],
+                    group: crop.group,
+                    days: crop.days,
+                    propagation: crop.propagation,
+                  });
+                }}
+              />
+            </Form.Item>
             {text("species")}
             {text("variety", false)}
+            {lotCrop && sameFamily.length > 0 && (
+              <div style={{ marginBottom: token.margin }}>
+                <Callout tone="warning" title={t("garden.rotationTitle")}>
+                  {t("garden.rotationWarning", {
+                    crops: sameFamily.join(", "),
+                    family: t(`garden.families.${lotCrop.family}`),
+                    crop: lotCrop.name[lang],
+                  })}
+                </Callout>
+              </div>
+            )}
+            {lotCrop && !inWindow && (
+              <div style={{ marginBottom: token.margin }}>
+                <Callout tone="neutral">
+                  {t("garden.outOfWindow", {
+                    month: new Date(2020, lotMonth - 1, 1).toLocaleString(locale, { month: "long" }),
+                    crop: lotCrop.name[lang],
+                    region,
+                  })}
+                </Callout>
+              </div>
+            )}
             {choice("group", groups)}
             {choice("propagation", propagations, false)}
             {number("plantCount", 1, 100000, false)}
+            {lotCrop && plants > 0 && (
+              <Flex align="center" gap={token.marginXS} wrap style={{ marginTop: -token.marginXS, marginBottom: token.margin }}>
+                <Typography.Text type="secondary">
+                  {t("garden.plantsHint", { ...lotCrop.spacing, n: plants, w: lotWidth, l: lotLength })}
+                </Typography.Text>
+                {watchPlants !== plants && (
+                  <Button size="small" onClick={() => form.setFieldValue("plantCount", plants)}>
+                    {t("garden.usePlants", { n: plants })}
+                  </Button>
+                )}
+              </Flex>
+            )}
             {initial?.kind !== "lot" && choice("stage", stages.slice(0, -1))}
             {initial?.kind !== "lot" && field("date", <Input type="date" />)}
             {field("transplant", <Input type="date" />, false)}

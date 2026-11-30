@@ -1,8 +1,11 @@
+import type { MessageKey } from "@/i18n";
+import { findCrop } from "./crops";
 import type { Bed, Care, GardenRow, Lot, Rectangle } from "./domain";
-export const planner = "https://www.argentina.gob.ar/sites/default/files/planifica_tu_huerta.pdf";
-const cultivation = "https://www.argentina.gob.ar/sites/default/files/2023/08/script-tmp-huerta_organica.pdf";
 export const springGuide = "https://www.argentina.gob.ar/node/347616";
-const walnut = "https://hort.extension.wisc.edu/articles/black-walnut-toxicity/";
+export const planner =
+  "https://www.argentina.gob.ar/sites/default/files/planifica_tu_huerta.pdf";
+const walnut =
+  "https://hort.extension.wisc.edu/articles/black-walnut-toxicity/";
 
 export function neighbours(a: Rectangle, b: Rectangle) {
   const horizontal =
@@ -15,62 +18,48 @@ export function neighbours(a: Rectangle, b: Rectangle) {
 }
 function speciesKey(name: string) {
   const species = name.trim().toLowerCase();
-  const aliases: Record<string, string> = {
-    radish: "rabanito",
-    lettuce: "lechuga",
-    parsley: "perejil",
-    tomato: "tomate",
-    "black walnut": "nogal negro",
-    carrot: "zanahoria",
-    pepper: "pimiento",
-    chard: "acelga",
-    "swiss chard": "acelga",
-    spinach: "espinaca",
-    beet: "remolacha",
-    beetroot: "remolacha",
-    basil: "albahaca",
-    morrón: "pimiento",
-    morron: "pimiento",
-    corn: "maíz",
-    choclo: "maíz",
-    maiz: "maíz",
-    maize: "maíz",
-    "climbing bean": "poroto trepador",
-    "pole bean": "poroto trepador",
-    squash: "zapallo",
-    arugula: "rúcula",
-    rocket: "rúcula",
-    rucula: "rúcula",
-  };
-  return aliases[species] ?? species;
+  return species === "black walnut"
+    ? "nogal negro"
+    : (findCrop(species)?.id ?? species);
 }
-export function pairing(left: string, right: string) {
+// Grupos de ProHuerta con su consejo explicado (fichas "chacra" y "mixedBed" de la biblioteca).
+const explained = [
+  { ids: ["corn", "bean", "squash"], guide: "garden.chacraBody" },
+  { ids: ["tomato", "lettuce", "beet"], guide: "garden.mixedBedBody" },
+] as const;
+/** Asociación entre dos especies según la guía de cultivos (o el caso del nogal negro). */
+export function pairing(
+  left: string,
+  right: string,
+): { label: MessageKey; source?: string; guide?: MessageKey } {
+  const a = findCrop(left);
+  const b = findCrop(right);
+  const group =
+    a &&
+    b &&
+    a.id !== b.id &&
+    explained.find(
+      (g) =>
+        (g.ids as readonly string[]).includes(a.id) &&
+        (g.ids as readonly string[]).includes(b.id),
+    );
+  if (group)
+    return {
+      label: "garden.goodPair",
+      source: springGuide,
+      guide: group.guide,
+    };
+  if (a && b && (a.companions.includes(b.id) || b.companions.includes(a.id)))
+    return { label: "garden.goodPair", source: planner };
+  if (a && b && (a.avoid.includes(b.id) || b.avoid.includes(a.id)))
+    return { label: "garden.badPair", source: planner };
   const pair = [speciesKey(left), speciesKey(right)].sort().join("/");
-  if (["maíz/poroto trepador", "maíz/zapallo", "poroto trepador/zapallo"].includes(pair))
-    return { label: "garden.goodPair", source: springGuide, guide: "garden.chacraBody" } as const;
-  if (["lechuga/tomate", "remolacha/tomate", "lechuga/remolacha"].includes(pair))
-    return { label: "garden.goodPair", source: springGuide, guide: "garden.mixedBedBody" } as const;
-  if (["lechuga/rabanito", "rabanito/zanahoria", "perejil/tomate"].includes(pair))
-    return { label: "garden.goodPair", source: cultivation } as const;
-  if (["nogal negro/tomate", "nogal negro/pimiento"].includes(pair))
-    return { label: "garden.badPair", source: walnut } as const;
-  return { label: "garden.unknownPair", source: undefined } as const;
+  if (["nogal negro/tomato", "nogal negro/pepper"].includes(pair))
+    return { label: "garden.badPair", source: walnut };
+  return { label: "garden.unknownPair" };
 }
 export function seedLife(species: string) {
-  const years: Record<string, number> = {
-    rabanito: 4,
-    perejil: 2,
-    lechuga: 3,
-    acelga: 4,
-    espinaca: 3,
-    zanahoria: 3,
-    remolacha: 4,
-    tomate: 4,
-    pimiento: 2,
-    albahaca: 4,
-    rúcula: 4,
-  };
-  return years[speciesKey(species)];
+  return findCrop(species)?.seedYears;
 }
 export function season(date: string) {
   const month = Number(date.slice(5, 7));
@@ -95,7 +84,11 @@ export function relevantLotHistory(
       if (e.parent === lot.id) return true;
       if (!bed || e.parent !== bed.id) return false;
       if (e.affectedLots?.includes(lot.id)) return true;
-      return e.action !== "apply" && e.date >= lot.date && (!lot.finishedOn || e.date <= lot.finishedOn);
+      return (
+        e.action !== "apply" &&
+        e.date >= lot.date &&
+        (!lot.finishedOn || e.date <= lot.finishedOn)
+      );
     })
     .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
 }
