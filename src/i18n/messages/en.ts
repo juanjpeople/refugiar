@@ -3406,7 +3406,7 @@ export const en: Messages = {
       "docIntro": "Photos of IDs, health insurance cards and important papers, in case the originals are lost.",
       "guide": "Quick guides",
       "guideSummary": "First aid, safe water, gas and power outages",
-      "guideIntro": "Short steps for the first minutes. They don't replace a course: take a CPR class if you can."
+      "guideIntro": "Choose the situation. For medical emergencies, use the local ambulance number if 107 does not cover your area."
     },
     "contact": {
       "name": "Name",
@@ -3573,62 +3573,242 @@ export const en: Messages = {
       "privacy": "Photos stay on this phone. With the home in the cloud they travel encrypted: the server can't see them. Anyone who opens the app on this phone can see them.",
       "photos": "Document photos"
     },
+    "guideSource": "Reference",
+    "callOutside": "Call 100 from outside",
     "guides": {
+      "infantCpr": {
+        "title": "CPR for infants under 1",
+        "keywords": "baby not breathing unresponsive gasping",
+        "first": "If the baby does not respond when you tap their foot and is not breathing normally or only gasps, send someone to call 107 and get an AED. If alone with a phone, call on speaker. Start compressions.",
+        "press": {
+          "heading": "Compress the chest",
+          "body": "Lay the baby on their back on a firm surface. Place the heel of one hand on the lower half of the breastbone. Press down one third of the chest depth, about 4 cm, 100 to 120 times a minute. Let the chest rise fully each time."
+        },
+        "breathe": {
+          "heading": "After 30 compressions",
+          "body": "If able to give breaths, gently lift the chin with the head in a neutral position. Seal your mouth over the baby’s mouth and nose. Give two gentle one-second breaths, just enough to see the chest rise. Repeat cycles of 30 and 2. If unable to give breaths, keep compressing."
+        },
+        "aed": {
+          "heading": "When the AED arrives",
+          "body": "Turn it on and use pediatric mode if available. Follow the pad diagrams. If the pads would touch, put one on the chest and one on the back. Keep everyone clear during analysis or shock. Resume CPR when prompted until normal breathing returns or help takes over."
+        }
+      },
+      "childCpr": {
+        "title": "CPR for children from age 1 until puberty",
+        "keywords": "child kid not breathing unresponsive gasping",
+        "first": "Speak to the child and tap their shoulder. If they do not respond and are not breathing normally or only gasp, send someone to call 107 and get an AED. If alone with a phone, call on speaker and start CPR.",
+        "press": {
+          "heading": "Place your hands",
+          "body": "Lay the child on their back on a firm surface. Put the heel of one hand on the lower half of the breastbone. Add your other hand on top if needed. Press down one third of the chest depth, about 5 cm, at 100 to 120 compressions a minute. Allow full recoil."
+        },
+        "breathe": {
+          "heading": "Alternate compressions and breaths",
+          "body": "After 30 compressions, gently tilt the head back and lift the chin. Pinch the nose and seal your mouth over theirs. If able, give two one-second breaths that make the chest rise. Resume compressions immediately. If unable to give breaths, keep compressing."
+        },
+        "aed": {
+          "heading": "Use the AED as soon as it arrives",
+          "body": "Switch it on and follow its age instructions for pads or mode. If the pads would touch, place one on the chest and one on the back. Keep everyone clear during analysis and shock. Resume CPR until normal breathing returns or help takes over."
+        }
+      },
+      "poisoning": {
+        "title": "Swallowed a cleaning product or took too much medicine",
+        "keywords": "swallowed bleach pills poisoning detergent overdose",
+        "first": "If the person is unresponsive, is having a seizure or has trouble breathing, call an ambulance now. If awake and breathing normally, call the poison centre immediately, even if they feel fine.",
+        "call": {
+          "heading": "What to have ready",
+          "body": "Have the container or blister pack handy if within reach. Read out the product name and strength. Give the person’s age, approximate weight, time and possible amount. Call even if some details are missing."
+        },
+        "wait": {
+          "heading": "While you get advice",
+          "body": "Do not induce vomiting or give milk, water, food or medicines on your own. Stay with the person and watch their breathing. If they deteriorate, call emergency medical services. If sent to hospital, take the container."
+        }
+      },
+      "carbonMonoxide": {
+        "title": "Dizziness with the heater on · Possible carbon monoxide",
+        "keywords": "headache heater generator nausea several people sick",
+        "first": "If someone has a headache, dizziness or nausea where a heater, charcoal burner or generator is running, get everyone into fresh air. Carbon monoxide has no smell. Call emergency services from outside.",
+        "report": {
+          "heading": "What to report from outside",
+          "body": "Give the address and say you suspect carbon monoxide. Report how many people were inside, who has symptoms and whether anyone remains indoors. Wait outside for rescuers."
+        },
+        "care": {
+          "heading": "Even if the headache improves",
+          "body": "Anyone who had symptoms needs urgent medical assessment even if fresh air helps. Re-enter only when responders say it is safe. Have the appliance checked by a qualified technician before using it again."
+        }
+      },
+      "stroke": {
+        "title": "Face droop, speech change or weakness · Possible stroke",
+        "keywords": "talking funny slurred speech crooked smile weak arm",
+        "first": "Call 107 if any one of these changes starts suddenly. A single sign is enough, even if it clears while you are speaking.",
+        "signs": {
+          "heading": "Describe what you see",
+          "body": "One side of the smile may droop, one arm may drift down when both are raised, or a simple phrase may be hard to repeat. Tell the dispatcher what changed. Do not delay the call to finish these checks."
+        },
+        "time": {
+          "heading": "If you noticed it on waking",
+          "body": "Give two times: when someone last saw the person without symptoms and when the change was discovered. If you saw symptoms begin, give that time. Say if it is unknown."
+        },
+        "wait": {
+          "heading": "While waiting for the ambulance",
+          "body": "Stay with the person and watch for changes in breathing. Avoid giving food, drinks or aspirin. Have their medication list ready for the medical team."
+        }
+      },
+      "seizure": {
+        "title": "Someone is having a seizure",
+        "keywords": "convulsions shaking fit epilepsy jerking",
+        "first": "Note when the shaking starts. Call 107 immediately for a first seizure. For a known seizure disorder, call if it reaches five minutes or another begins before the person recovers.",
+        "protect": {
+          "heading": "During the shaking",
+          "body": "Move hard objects and furniture away. Cushion the head with a folded garment. Let the limbs move freely. Keep fingers and objects out of the mouth."
+        },
+        "urgent": {
+          "heading": "When to call sooner",
+          "body": "Call immediately if the seizure happened in water, the person was injured, is pregnant, or has diabetes and lost consciousness. Follow their seizure action plan if available."
+        },
+        "after": {
+          "heading": "After the shaking stops",
+          "body": "Check for normal breathing. If breathing normally, gently roll them onto their side and stay until they are alert. Wait until fully awake before offering water. Call 107 if breathing or waking is difficult. If breathing is abnormal or absent, start CPR with the dispatcher on speaker."
+        }
+      },
       "cpr": {
-        "title": "Unresponsive and not breathing",
-        "1": "Make sure the area is safe for you.",
-        "2": "Call 107 on speaker. Ask someone to find a defibrillator (AED).",
-        "3": "Hands in the center of the chest, one on top of the other. Arms straight.",
-        "4": "Push hard and fast: 5 cm deep, about 2 times per second. Let the chest rise.",
-        "5": "Don't stop until help arrives or they breathe again. If an AED arrives, turn it on and follow it."
+        "keywords": "adult not breathing gasping cardiac arrest",
+        "title": "CPR for adults",
+        "first": "If it is safe to approach, speak to them and tap their shoulders. If they do not respond and are not breathing normally, call 107 on speaker and start compressions. Occasional gasps count as abnormal breathing.",
+        "position": {
+          "heading": "Position your hands",
+          "body": "Send someone for an automated external defibrillator (AED). With the person on their back on a firm surface, kneel beside them. Place the heel of one hand in the middle of their chest and the other hand on top."
+        },
+        "rhythm": {
+          "heading": "Keep a steady rhythm",
+          "body": "Keep your shoulders over your hands and your arms straight. Press down 5 to 6 cm at a rate of 100 to 120 times a minute. Let the chest rise fully between compressions."
+        },
+        "defibrillator": {
+          "heading": "When the AED arrives",
+          "body": "Switch it on and place the pads on the bare chest as shown. Keep everyone clear during analysis and shock. Resume compressions when prompted. Continue until normal breathing returns or emergency staff take over."
+        }
       },
       "choking": {
-        "title": "Choking",
-        "1": "If they can cough, let them cough. Don't hit their back.",
-        "2": "If they can't speak or breathe: 5 firm blows between the shoulder blades, leaning them forward.",
-        "3": "Then 5 abdominal thrusts: from behind, fist above the navel, inward and upward.",
-        "4": "Alternate 5 and 5 until it comes out. If they pass out, call 107 and start CPR.",
-        "5": "Babies: face down on your arm, 5 back blows and 5 chest pushes with two fingers. Never on the belly."
+        "keywords": "choking on food Heimlich",
+        "title": "Choking at age 1 or older",
+        "first": "If they can cough forcefully, encourage coughing and stay close. If the cough becomes weak or they cannot speak or draw breath, have someone call 107. Use speakerphone if alone.",
+        "blows": {
+          "heading": "While they are responsive",
+          "body": "Support their chest and lean them forward. Give up to five separate blows between the shoulder blades with the heel of your hand. Stop if the object comes out."
+        },
+        "thrusts": {
+          "heading": "If the object is still lodged",
+          "body": "From behind, put a fist just above the navel and grasp it with your other hand. Give up to five quick inward and upward thrusts. Use chest thrusts in late pregnancy or if you cannot encircle the abdomen. Alternate blows and thrusts while the blockage persists."
+        },
+        "collapse": {
+          "heading": "If they become unresponsive",
+          "body": "Support them as you lower them to the floor. Start CPR with compressions and follow the dispatcher. If you open the mouth and can see and reach the object, remove it. A blind finger sweep can push it deeper."
+        }
+      },
+      "infant": {
+        "keywords": "baby choking cannot cry",
+        "title": "Choking in infants under 1",
+        "first": "If the baby cries or coughs forcefully, let them cough and watch their breathing. If they cannot cry, cough effectively or breathe, have someone call 107 or put your phone on speaker.",
+        "support": {
+          "heading": "Support the head",
+          "body": "Sit with your forearm resting on your thigh. Lay the baby face down along your arm with the head lower than the chest. Support the jaw without pressing on the throat. Give up to five firm blows between the shoulder blades with the heel of your hand."
+        },
+        "thrusts": {
+          "heading": "If the blockage persists",
+          "body": "Support the head as you turn the baby face up. Keep the head lower than the chest. With the heel of one hand, give up to five quick thrusts in the middle of the chest on the lower half of the breastbone. Never use abdominal thrusts. Alternate until the object comes out or the baby becomes unresponsive."
+        },
+        "collapse": {
+          "heading": "If the baby becomes unresponsive",
+          "body": "Lay the baby on their back on a firm surface. Begin infant CPR, starting with compressions. Follow the dispatcher on speakerphone. Remove an object from the mouth only if you can see and reach it."
+        }
       },
       "bleeding": {
-        "title": "Heavy bleeding",
-        "1": "Press hard on the wound with a clean cloth.",
-        "2": "Don't lift it to look. If it soaks through, add another on top.",
-        "3": "If it's an arm or leg, raise it above the heart.",
-        "4": "Call 107 if it doesn't stop or if it spurts.",
-        "5": "If it won't stop and their life is at risk, tie a tourniquet 5 cm above the wound and note the time."
+        "keywords": "heavy bleeding wound blood",
+        "title": "Severe external bleeding",
+        "first": "If blood spurts, pools on the ground or quickly soaks clothing, have someone call 107 while you apply pressure. Use speakerphone if alone.",
+        "locate": {
+          "heading": "Find the source",
+          "body": "Move clothing aside to find the wound. Use gloves if available. Press gauze or a clean cloth firmly over the bleeding point. Leave any embedded object in place and press on either side."
+        },
+        "pressure": {
+          "heading": "Maintain pressure",
+          "body": "Keep the first dressing in place even if blood soaks through. Lifting it to check interrupts pressure. For life-threatening limb bleeding, use a manufactured tourniquet if available and you are trained to apply it."
+        },
+        "monitor": {
+          "heading": "Until help takes over",
+          "body": "Hold pressure until bleeding stops or someone takes over. Keep the person warm. Reapply pressure if bleeding restarts. Tell the dispatcher if breathing changes or they stop responding."
+        }
       },
       "burns": {
-        "title": "Burns",
-        "1": "Cool with tap water for 20 minutes. No ice.",
-        "2": "Remove rings, watches and clothing that isn't stuck.",
-        "3": "Don't pop blisters. No creams, butter or toothpaste.",
-        "4": "Cover loosely with cling film or a clean cloth.",
-        "5": "Call 107 if it's large, on the face, hands or genitals, electrical, or on a child."
+        "keywords": "burned boiling water",
+        "title": "Burns and scalds",
+        "first": "Move the person away from the heat. Call an ambulance immediately if they have trouble breathing after smoke exposure or the burn is large or deep.",
+        "cool": {
+          "heading": "Cool the skin",
+          "body": "Hold the burned area under cool running water for 20 minutes. Keep the rest of the body warm. Remove rings and watches before swelling develops. Leave stuck clothing in place."
+        },
+        "cover": {
+          "heading": "Protect the burn",
+          "body": "After cooling, lay a sterile nonstick dressing loosely over the skin. Avoid ice and creams. Leave blisters intact."
+        },
+        "urgent": {
+          "heading": "When to seek urgent care",
+          "body": "Seek urgent care for burns on the face, hands or genitals, or if skin looks white, darkened or numb. Electrical and chemical burns also need urgent care even if the mark looks small."
+        }
       },
       "water": {
-        "title": "Safe drinking water",
-        "1": "Boil: a rolling boil for 1 minute. Let it cool covered.",
-        "2": "No fire: 2 drops of plain bleach (no scent or additives) per liter. Mix and wait 30 minutes.",
-        "3": "If cloudy, filter it first through a clean cloth and let it settle. Then use 4 drops per liter.",
-        "4": "Store it in clean, closed containers, away from sunlight.",
-        "5": "Plan 3 liters per person per day, just for drinking and cooking."
+        "keywords": "disinfect boil drinking water",
+        "title": "Safe water for drinking and cooking",
+        "first": "If fuel or chemicals may have contaminated the water, use bottled water or water supplied by local authorities. Boiling or adding bleach cannot remove these contaminants.",
+        "clarify": {
+          "heading": "If germs are the concern",
+          "body": "If the water is cloudy, let sediment settle. Pour the clearer water through a clean cloth. It still needs disinfection. Choose one of the following methods."
+        },
+        "boil": {
+          "heading": "Option 1 · Boiling",
+          "body": "Once the water reaches a full rolling boil, keep it boiling for three minutes. Let it cool in the same covered container."
+        },
+        "disinfect": {
+          "heading": "Option 2 · Drinking-water disinfectant",
+          "body": "Check that the label specifically allows use in drinking water. Measure the water volume and use the label dose for that amount. Mix and wait at least 30 minutes, or longer if directed. If the dose is unreadable, use boiling."
+        },
+        "store": {
+          "heading": "Safe storage",
+          "body": "Use a clean, covered container. Pour water without dipping cups or hands into it. Use safe water for cooking, making ice and brushing teeth."
+        }
       },
       "gas": {
-        "title": "Gas smell",
-        "1": "Don't turn lights or appliances on or off. Don't use matches.",
-        "2": "Open doors and windows.",
-        "3": "Close the gas shutoff valve (see Shutoff valves).",
-        "4": "Get everyone out of the house.",
-        "5": "Call the gas company or 100 from outside, away from the smell."
+        "keywords": "gas leak smell",
+        "title": "Smell of gas indoors",
+        "first": "Get everyone outdoors. Keep the phone put away until you are outside and away from the smell. A spark can ignite accumulated gas.",
+        "exit": {
+          "heading": "On the way out",
+          "body": "Warn people nearby with your voice. Use the stairs. Leave switches, plugs and doorbells untouched. Avoid lighters and matches. Leave without stopping to find the leak."
+        },
+        "call": {
+          "heading": "From a safe location",
+          "body": "Call your gas distributor’s emergency line. For immediate danger call the fire service on 100. Give the address and floor and say if anyone remains inside."
+        },
+        "return": {
+          "heading": "Before returning",
+          "body": "Wait outside until the fire service or gas distributor says it is safe to enter. Even if the smell fades, leave inspection and restoration of service to qualified personnel."
+        }
       },
       "outage": {
-        "title": "Power outage",
-        "1": "Unplug the fridge, computer and TV: there may be surges when power returns.",
-        "2": "Use flashlights. Candles only in sight and away from curtains.",
-        "3": "Keep the fridge closed: it lasts about 4 hours. A full freezer, about 48.",
-        "4": "Never use a generator, brazier or grill indoors: carbon monoxide kills without a smell.",
-        "5": "Save battery: turn on power saving on your phone."
+        "keywords": "blackout fridge electricity",
+        "title": "Extended power outage",
+        "first": "If someone relies on powered medical equipment, switch to backup power and contact their care provider. Call 107 if the device has stopped and the person is at risk.",
+        "power": {
+          "heading": "In the first few minutes",
+          "body": "Note when the power went out to track how long food has been without refrigeration. Use a flashlight. Switch off electric burners and heaters so they cannot restart unattended."
+        },
+        "generator": {
+          "heading": "If using a generator",
+          "body": "Keep it outdoors, more than 6 metres from doors, windows and vents, with exhaust pointing away from the home. Carbon monoxide can accumulate even in a garage with the door open. Use charcoal burners and grills only outdoors."
+        },
+        "food": {
+          "heading": "When power returns",
+          "body": "A closed refrigerator keeps food cold for about 4 hours. After that, discard meat, dairy and leftovers unless kept at 4 °C or below. A closed freezer stays cold for about 48 hours when full or 24 hours when half full. Never taste food to decide whether it is safe."
+        }
       }
     },
     "printSheet": {

@@ -4,7 +4,7 @@ import { Radio, ShieldAlert } from "lucide-react";
 import { useMemo } from "react";
 import { useT } from "@/i18n";
 import type { FeatureSearch, SearchContext } from "@/lib/navigation/commands";
-import { GUIDES } from "./components/Panes";
+import { guideHref, guides } from "./guides";
 
 /** Guías rápidas y frecuencias de radio de Emergencias en la búsqueda global (Ctrl+K). */
 export function useEmergencySearch({ router }: SearchContext): FeatureSearch {
@@ -13,12 +13,13 @@ export function useEmergencySearch({ router }: SearchContext): FeatureSearch {
   return useMemo(
     () => ({
       entries: [
-        ...GUIDES.map((guide) => ({
+        ...guides.map(({ id: guide }) => ({
           id: `emergency:guide:${guide}`,
           group: "actions" as const,
           label: `${t("nav.routes.emergency")}: ${t(`emergency.guides.${guide}.title`)}`,
+          keywords: t(`emergency.guides.${guide}.keywords`),
           icon: ShieldAlert,
-          run: () => router.push("/emergencias#guias"),
+          run: () => router.push(guideHref(guide)),
         })),
         {
           id: "emergency:radio",

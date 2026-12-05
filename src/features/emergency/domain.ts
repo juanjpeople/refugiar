@@ -146,12 +146,13 @@ export function isEmergencyRecord(row: unknown): row is EmergencyRecord {
 }
 
 /** Números de Argentina: vienen con la app, no se guardan ni se pueden borrar. */
+export const POISON_NUMBER = "08003330160";
 export const PUBLIC_NUMBERS = [
   { id: "911", number: "911", color: "blue" },
   { id: "107", number: "107", color: "red" },
   { id: "100", number: "100", color: "volcano" },
   { id: "103", number: "103", color: "gold" },
-  { id: "poison", number: "08003330160", color: "purple" },
+  { id: "poison", number: POISON_NUMBER, color: "purple" },
   { id: "144", number: "144", color: "magenta" },
 ] as const;
 export type PublicNumber = (typeof PUBLIC_NUMBERS)[number];

@@ -115,6 +115,8 @@ ver un dato. Revisar Inicio y la búsqueda con los nombres que hayan funcionado 
 
 ## Historial
 
+✅ Hecho el 2026-12-05. Revisión de las [guías de Emergencias](docs/features/emergencias.md). Catorce fichas offline con búsqueda por síntomas y acceso directo a cada guía. Incluyen intoxicaciones, monóxido, ACV, convulsiones y RCP pediátrica, con criterios de actuación, maniobras diferenciadas por edad y fuentes de consulta. Pendiente de prueba del dueño en la UI.
+
 ✅ Hecho. La [biblioteca de Huerta](docs/features/huerta.md) suma ocho cultivos de cocina y aromáticas, dos asociaciones con consejos en parcelas vecinas y tres modelos de compostera con acceso al registro de preparados. La búsqueda reconoce platos y nombres sin tilde y también encuentra los cultivos de la guía. Las fichas de cocina abren la ficha del cultivo, que muestra su uso en la cocina. Orégano y romero suman al calendario. Las composteras inician un preparado con materiales y fecha de revisión.
 
 ✅ Hecho el 2026-11-30. Vuelta de tuerca a [Huerta y Jardín](docs/features/huerta.md). Suma una guía de 33 cultivos incluida en la app: meses por región, días a cosecha, distancias, profundidad, familia, asociaciones y consejos. El calendario muestra qué sembrar en el mes por siembra directa, almácigo o trasplante, con una barra de doce meses por cultivo. Elegir un cultivo de la guía completa el lote, sugiere plantas según la parcela y avisa si se repite familia en el sector. **Hoy en la huerta** reúne trasplantes, cosechas, carencias y preparados por revisar. Los datos son orientativos (ProHuerta para AMBA; adaptados para el resto). Falta la prueba del dueño en la UI.
