@@ -3582,7 +3582,102 @@ export const es = {
     "guideSource": "Fuente",
     "callOutside": "Llamar al 100 desde afuera",
     "guides": {
+      "infantCpr": {
+        "title": "RCP en bebés menores de 1 año",
+        "keywords": "bebé no respira no responde jadea lactante",
+        "first": "Si el bebé no responde al tocarle el pie y no respira normalmente o solo jadea, pedí que llamen al 107 y traigan un DEA. Si estás solo con el celular, llamá en altavoz. Empezá las compresiones.",
+        "press": {
+          "heading": "Comprimí el pecho",
+          "body": "Acostalo boca arriba sobre una superficie firme. Con la base de una mano sobre la mitad inferior del esternón, comprimí un tercio del grosor del pecho, unos 4 cm. Hacé de 100 a 120 compresiones por minuto. Dejá que el pecho suba entre una y otra."
+        },
+        "breathe": {
+          "heading": "Después de 30 compresiones",
+          "body": "Si podés dar respiraciones, levantá suavemente el mentón con la cabeza en posición neutra. Cubrí la boca y la nariz del bebé con tu boca. Dale dos soplos suaves de un segundo, apenas hasta que suba el pecho. Repetí ciclos de 30 y 2. Si no podés dar soplos, seguí comprimiendo."
+        },
+        "aed": {
+          "heading": "Cuando llegue el desfibrilador",
+          "body": "Encendelo y usá el modo pediátrico si está disponible. Seguí el dibujo de los parches. Si se tocarían, colocá uno en el pecho y otro en la espalda. Nadie debe tocar al bebé durante el análisis o la descarga. Retomá la RCP cuando lo indique hasta que respire normalmente o te releven."
+        }
+      },
+      "childCpr": {
+        "title": "RCP en chicos desde 1 año hasta la pubertad",
+        "keywords": "chico nene niño no respira no responde jadea",
+        "first": "Si no responde al hablarle y tocarle el hombro, mirá si respira normalmente. Si solo jadea o no respira, pedí que llamen al 107 y busquen un DEA. Si estás solo con el celular, poné el altavoz y empezá RCP.",
+        "press": {
+          "heading": "Elegí el apoyo según su tamaño",
+          "body": "Acostalo boca arriba sobre una superficie firme. Apoyá la base de una mano en la mitad inferior del esternón. Si necesitás ambas manos para alcanzar la profundidad, poné la otra encima. Hundí el pecho un tercio de su grosor, unos 5 cm, de 100 a 120 veces por minuto. Dejá que vuelva a subir."
+        },
+        "breathe": {
+          "heading": "Alterná compresiones y respiraciones",
+          "body": "Después de 30 compresiones, incliná suavemente la cabeza hacia atrás y levantá el mentón. Tapale la nariz y sellá su boca con la tuya. Si podés, dale dos respiraciones de un segundo que hagan subir el pecho. Volvé enseguida a las compresiones. Si no podés dar respiraciones, seguí comprimiendo."
+        },
+        "aed": {
+          "heading": "Usá el DEA en cuanto llegue",
+          "body": "Encendelo y seguí sus instrucciones para elegir los parches o el modo según la edad. Si los parches se tocarían, poné uno en el pecho y otro en la espalda. Alejá las manos durante el análisis y la descarga. Retomá la RCP hasta que respire normalmente o te releven."
+        }
+      },
+      "poisoning": {
+        "title": "Tragó un producto de limpieza o tomó medicación de más",
+        "keywords": "tragó lavandina tomó pastillas intoxicación veneno detergente sobredosis",
+        "first": "Si no responde, convulsiona o le cuesta respirar, pedí una ambulancia ahora. Si está despierto y respira bien, llamá ya a Toxicología, aunque todavía se sienta bien.",
+        "call": {
+          "heading": "Qué llevar a la llamada",
+          "body": "Tené a mano el envase o el blíster si está a tu alcance. Leé el nombre y la concentración. Decí la edad, el peso aproximado, la hora y cuánto pudo haber tomado. Si falta algún dato, llamá igual."
+        },
+        "wait": {
+          "heading": "Mientras te orientan",
+          "body": "No provoques el vómito ni le des leche, agua, comida o remedios por tu cuenta. Quedate con la persona y observá cómo respira. Si empeora, avisá al servicio médico. Si te indican ir a la guardia, llevá el envase."
+        }
+      },
+      "carbonMonoxide": {
+        "title": "Mareos con la calefacción encendida · Posible monóxido",
+        "keywords": "dolor de cabeza estufa brasero calefón generador náuseas varios descompuestos",
+        "first": "Si hay dolor de cabeza, mareos o náuseas donde funciona una estufa, brasero o generador, salgan todos al aire libre. El monóxido no tiene olor. Llamá al servicio de emergencias desde afuera.",
+        "report": {
+          "heading": "Qué decir desde afuera",
+          "body": "Dá la dirección y mencioná la sospecha de monóxido. Contá cuántas personas estuvieron adentro, quién tiene síntomas y si alguien quedó en la vivienda. Esperá a los rescatistas afuera."
+        },
+        "care": {
+          "heading": "Aunque mejore el dolor de cabeza",
+          "body": "Quien tuvo síntomas necesita evaluación médica urgente aunque se sienta mejor al salir. Volvé a entrar solo cuando los servicios de emergencia lo autoricen. Antes de usar el artefacto, hacelo revisar por personal habilitado."
+        }
+      },
+      "stroke": {
+        "title": "Cara caída, habla extraña o pérdida de fuerza · Posible ACV",
+        "keywords": "habla raro boca torcida brazo débil derrame ataque cerebral",
+        "first": "Si uno de estos cambios aparece de golpe, llamá al 107. Una sola señal alcanza, incluso si desaparece mientras hablás.",
+        "signs": {
+          "heading": "Describí lo que ves",
+          "body": "Puede sonreír de un solo lado, bajar un brazo al intentar levantar los dos o tener dificultad para repetir una frase sencilla. Decile al operador qué cambió. No demores la llamada para completar las pruebas."
+        },
+        "time": {
+          "heading": "Si lo notaste al despertar",
+          "body": "Dá dos horarios: cuándo fue la última vez que alguien lo vio sin esos síntomas y cuándo se dieron cuenta del cambio. Si viste el comienzo, decí la hora de inicio. Si no la sabés, aclaralo."
+        },
+        "wait": {
+          "heading": "Mientras llega la ambulancia",
+          "body": "Quedate con la persona y vigilá si cambia la respiración. Evitá darle alimentos, bebidas o aspirina. Tené a mano su lista de medicamentos para el equipo médico."
+        }
+      },
+      "seizure": {
+        "title": "Alguien está convulsionando",
+        "keywords": "convulsiones epilepsia tiembla sacudidas ataque epiléptico",
+        "first": "Mirá la hora en que empiezan las sacudidas. Si es la primera crisis, llamá al 107 enseguida. En una crisis conocida, pedí ayuda si llega a cinco minutos o si empieza otra sin que recupere el conocimiento.",
+        "protect": {
+          "heading": "Durante las sacudidas",
+          "body": "Apartá muebles y objetos duros. Poné una prenda doblada bajo la cabeza. Dejá que se mueva sin sujetarle brazos ni piernas. Mantené dedos y objetos fuera de la boca."
+        },
+        "urgent": {
+          "heading": "Cuándo pedir ayuda antes",
+          "body": "Llamá de inmediato si ocurrió en el agua, hubo una lesión, la persona está embarazada o tiene diabetes y perdió el conocimiento. Seguí su plan de atención si tiene uno."
+        },
+        "after": {
+          "heading": "Cuando termine",
+          "body": "Comprobá si respira normalmente. Si respira, girala suavemente de costado y quedate hasta que esté orientada. Esperá a que esté bien despierta para ofrecerle agua. Si le cuesta respirar o despertar, llamá al 107. Si no respira normalmente, iniciá RCP con el operador en altavoz."
+        }
+      },
       "cpr": {
+        "keywords": "adulto no respira jadeos paro cardíaco",
         "title": "RCP en adultos",
         "first": "Si es seguro acercarte, hablale y tocá sus hombros. Si no responde y no respira normalmente, llamá al 107 en altavoz e iniciá compresiones. Los jadeos aislados también cuentan.",
         "position": {
@@ -3599,6 +3694,7 @@ export const es = {
         }
       },
       "choking": {
+        "keywords": "se ahoga atorado comida Heimlich",
         "title": "Atragantamiento desde 1 año",
         "first": "Si puede toser con fuerza, alentá la tos y quedate cerca. Si la tos pierde fuerza, no sale la voz o no entra aire, pedí que llamen al 107. Si estás solo, usá el altavoz.",
         "blows": {
@@ -3615,6 +3711,7 @@ export const es = {
         }
       },
       "infant": {
+        "keywords": "bebé atragantado no puede llorar",
         "title": "Atragantamiento en menores de 1 año",
         "first": "Si el bebé llora o tose con fuerza, dejalo toser y vigilá su respiración. Si no puede llorar, toser con fuerza ni respirar, pedí que llamen al 107 o poné el teléfono en altavoz.",
         "support": {
@@ -3631,6 +3728,7 @@ export const es = {
         }
       },
       "bleeding": {
+        "keywords": "sangra mucho herida sangre",
         "title": "Hemorragia externa",
         "first": "Si la sangre sale a chorros, forma un charco o empapa la ropa enseguida, pedí que llamen al 107 mientras hacés presión. Si estás solo, llamá en altavoz.",
         "locate": {
@@ -3647,6 +3745,7 @@ export const es = {
         }
       },
       "burns": {
+        "keywords": "se quemó agua hirviendo",
         "title": "Quemaduras por calor o líquidos",
         "first": "Alejá a la persona de la fuente de calor. Si inhaló humo y le cuesta respirar, o si la quemadura es extensa o profunda, pedí una ambulancia de inmediato.",
         "cool": {
@@ -3663,6 +3762,7 @@ export const es = {
         }
       },
       "water": {
+        "keywords": "potabilizar hervir desinfectar agua",
         "title": "Agua segura para beber y cocinar",
         "first": "Si sospechás combustible o químicos en el agua, usá agua envasada o la que entregue la autoridad local. Hervir o agregar lavandina no elimina esos contaminantes.",
         "clarify": {
@@ -3683,6 +3783,7 @@ export const es = {
         }
       },
       "gas": {
+        "keywords": "escape pérdida fuga olor a gas",
         "title": "Olor a gas en la vivienda",
         "first": "Salgan al aire libre. Dejá el teléfono guardado hasta estar afuera y lejos del olor. Una chispa puede encender el gas acumulado.",
         "exit": {
@@ -3699,6 +3800,7 @@ export const es = {
         }
       },
       "outage": {
+        "keywords": "sin electricidad apagón heladera",
         "title": "Corte de luz prolongado",
         "first": "Si alguien depende de un equipo médico eléctrico, activá su respaldo y contactá al servicio que lo atiende. Si el equipo dejó de funcionar y la persona está en riesgo, llamá al 107.",
         "power": {

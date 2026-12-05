@@ -3576,7 +3576,102 @@ export const en: Messages = {
     "guideSource": "Reference",
     "callOutside": "Call 100 from outside",
     "guides": {
+      "infantCpr": {
+        "title": "CPR for infants under 1",
+        "keywords": "baby not breathing unresponsive gasping",
+        "first": "If the baby does not respond when you tap their foot and is not breathing normally or only gasps, send someone to call 107 and get an AED. If alone with a phone, call on speaker. Start compressions.",
+        "press": {
+          "heading": "Compress the chest",
+          "body": "Lay the baby on their back on a firm surface. Place the heel of one hand on the lower half of the breastbone. Press down one third of the chest depth, about 4 cm, 100 to 120 times a minute. Let the chest rise fully each time."
+        },
+        "breathe": {
+          "heading": "After 30 compressions",
+          "body": "If able to give breaths, gently lift the chin with the head in a neutral position. Seal your mouth over the baby’s mouth and nose. Give two gentle one-second breaths, just enough to see the chest rise. Repeat cycles of 30 and 2. If unable to give breaths, keep compressing."
+        },
+        "aed": {
+          "heading": "When the AED arrives",
+          "body": "Turn it on and use pediatric mode if available. Follow the pad diagrams. If the pads would touch, put one on the chest and one on the back. Keep everyone clear during analysis or shock. Resume CPR when prompted until normal breathing returns or help takes over."
+        }
+      },
+      "childCpr": {
+        "title": "CPR for children from age 1 until puberty",
+        "keywords": "child kid not breathing unresponsive gasping",
+        "first": "Speak to the child and tap their shoulder. If they do not respond and are not breathing normally or only gasp, send someone to call 107 and get an AED. If alone with a phone, call on speaker and start CPR.",
+        "press": {
+          "heading": "Place your hands",
+          "body": "Lay the child on their back on a firm surface. Put the heel of one hand on the lower half of the breastbone. Add your other hand on top if needed. Press down one third of the chest depth, about 5 cm, at 100 to 120 compressions a minute. Allow full recoil."
+        },
+        "breathe": {
+          "heading": "Alternate compressions and breaths",
+          "body": "After 30 compressions, gently tilt the head back and lift the chin. Pinch the nose and seal your mouth over theirs. If able, give two one-second breaths that make the chest rise. Resume compressions immediately. If unable to give breaths, keep compressing."
+        },
+        "aed": {
+          "heading": "Use the AED as soon as it arrives",
+          "body": "Switch it on and follow its age instructions for pads or mode. If the pads would touch, place one on the chest and one on the back. Keep everyone clear during analysis and shock. Resume CPR until normal breathing returns or help takes over."
+        }
+      },
+      "poisoning": {
+        "title": "Swallowed a cleaning product or took too much medicine",
+        "keywords": "swallowed bleach pills poisoning detergent overdose",
+        "first": "If the person is unresponsive, is having a seizure or has trouble breathing, call an ambulance now. If awake and breathing normally, call the poison centre immediately, even if they feel fine.",
+        "call": {
+          "heading": "What to have ready",
+          "body": "Have the container or blister pack handy if within reach. Read out the product name and strength. Give the person’s age, approximate weight, time and possible amount. Call even if some details are missing."
+        },
+        "wait": {
+          "heading": "While you get advice",
+          "body": "Do not induce vomiting or give milk, water, food or medicines on your own. Stay with the person and watch their breathing. If they deteriorate, call emergency medical services. If sent to hospital, take the container."
+        }
+      },
+      "carbonMonoxide": {
+        "title": "Dizziness with the heater on · Possible carbon monoxide",
+        "keywords": "headache heater generator nausea several people sick",
+        "first": "If someone has a headache, dizziness or nausea where a heater, charcoal burner or generator is running, get everyone into fresh air. Carbon monoxide has no smell. Call emergency services from outside.",
+        "report": {
+          "heading": "What to report from outside",
+          "body": "Give the address and say you suspect carbon monoxide. Report how many people were inside, who has symptoms and whether anyone remains indoors. Wait outside for rescuers."
+        },
+        "care": {
+          "heading": "Even if the headache improves",
+          "body": "Anyone who had symptoms needs urgent medical assessment even if fresh air helps. Re-enter only when responders say it is safe. Have the appliance checked by a qualified technician before using it again."
+        }
+      },
+      "stroke": {
+        "title": "Face droop, speech change or weakness · Possible stroke",
+        "keywords": "talking funny slurred speech crooked smile weak arm",
+        "first": "Call 107 if any one of these changes starts suddenly. A single sign is enough, even if it clears while you are speaking.",
+        "signs": {
+          "heading": "Describe what you see",
+          "body": "One side of the smile may droop, one arm may drift down when both are raised, or a simple phrase may be hard to repeat. Tell the dispatcher what changed. Do not delay the call to finish these checks."
+        },
+        "time": {
+          "heading": "If you noticed it on waking",
+          "body": "Give two times: when someone last saw the person without symptoms and when the change was discovered. If you saw symptoms begin, give that time. Say if it is unknown."
+        },
+        "wait": {
+          "heading": "While waiting for the ambulance",
+          "body": "Stay with the person and watch for changes in breathing. Avoid giving food, drinks or aspirin. Have their medication list ready for the medical team."
+        }
+      },
+      "seizure": {
+        "title": "Someone is having a seizure",
+        "keywords": "convulsions shaking fit epilepsy jerking",
+        "first": "Note when the shaking starts. Call 107 immediately for a first seizure. For a known seizure disorder, call if it reaches five minutes or another begins before the person recovers.",
+        "protect": {
+          "heading": "During the shaking",
+          "body": "Move hard objects and furniture away. Cushion the head with a folded garment. Let the limbs move freely. Keep fingers and objects out of the mouth."
+        },
+        "urgent": {
+          "heading": "When to call sooner",
+          "body": "Call immediately if the seizure happened in water, the person was injured, is pregnant, or has diabetes and lost consciousness. Follow their seizure action plan if available."
+        },
+        "after": {
+          "heading": "After the shaking stops",
+          "body": "Check for normal breathing. If breathing normally, gently roll them onto their side and stay until they are alert. Wait until fully awake before offering water. Call 107 if breathing or waking is difficult. If breathing is abnormal or absent, start CPR with the dispatcher on speaker."
+        }
+      },
       "cpr": {
+        "keywords": "adult not breathing gasping cardiac arrest",
         "title": "CPR for adults",
         "first": "If it is safe to approach, speak to them and tap their shoulders. If they do not respond and are not breathing normally, call 107 on speaker and start compressions. Occasional gasps count as abnormal breathing.",
         "position": {
@@ -3593,6 +3688,7 @@ export const en: Messages = {
         }
       },
       "choking": {
+        "keywords": "choking on food Heimlich",
         "title": "Choking at age 1 or older",
         "first": "If they can cough forcefully, encourage coughing and stay close. If the cough becomes weak or they cannot speak or draw breath, have someone call 107. Use speakerphone if alone.",
         "blows": {
@@ -3609,6 +3705,7 @@ export const en: Messages = {
         }
       },
       "infant": {
+        "keywords": "baby choking cannot cry",
         "title": "Choking in infants under 1",
         "first": "If the baby cries or coughs forcefully, let them cough and watch their breathing. If they cannot cry, cough effectively or breathe, have someone call 107 or put your phone on speaker.",
         "support": {
@@ -3625,6 +3722,7 @@ export const en: Messages = {
         }
       },
       "bleeding": {
+        "keywords": "heavy bleeding wound blood",
         "title": "Severe external bleeding",
         "first": "If blood spurts, pools on the ground or quickly soaks clothing, have someone call 107 while you apply pressure. Use speakerphone if alone.",
         "locate": {
@@ -3641,6 +3739,7 @@ export const en: Messages = {
         }
       },
       "burns": {
+        "keywords": "burned boiling water",
         "title": "Burns and scalds",
         "first": "Move the person away from the heat. Call an ambulance immediately if they have trouble breathing after smoke exposure or the burn is large or deep.",
         "cool": {
@@ -3657,6 +3756,7 @@ export const en: Messages = {
         }
       },
       "water": {
+        "keywords": "disinfect boil drinking water",
         "title": "Safe water for drinking and cooking",
         "first": "If fuel or chemicals may have contaminated the water, use bottled water or water supplied by local authorities. Boiling or adding bleach cannot remove these contaminants.",
         "clarify": {
@@ -3677,6 +3777,7 @@ export const en: Messages = {
         }
       },
       "gas": {
+        "keywords": "gas leak smell",
         "title": "Smell of gas indoors",
         "first": "Get everyone outdoors. Keep the phone put away until you are outside and away from the smell. A spark can ignite accumulated gas.",
         "exit": {
@@ -3693,6 +3794,7 @@ export const en: Messages = {
         }
       },
       "outage": {
+        "keywords": "blackout fridge electricity",
         "title": "Extended power outage",
         "first": "If someone relies on powered medical equipment, switch to backup power and contact their care provider. Call 107 if the device has stopped and the person is at risk.",
         "power": {

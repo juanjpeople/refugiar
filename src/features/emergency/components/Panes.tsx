@@ -9,6 +9,7 @@ import { EmptyState, IconTile, ListRow, MemberAvatar } from "@/components/ui";
 import { PhotoGallery } from "@/features/media/components/PhotoGallery";
 import { useMembers } from "@/features/members/hooks";
 import { usePets } from "@/features/pets/hooks";
+import { GuideBody } from "./GuideDetail";
 import { guides } from "../guides";
 import { useI18n } from "@/i18n";
 import { db } from "@/lib/db";
@@ -368,20 +369,10 @@ export function GuidesPane() {
     accordion
     ghost
     size="large"
-    items={guides.map(({ id, sections, call, source, url }) => ({
-      key: id,
-      label: <Typography.Text strong style={{ fontSize: token.fontSizeLG }}>{t(`emergency.guides.${id}.title`)}</Typography.Text>,
-      children: <Flex vertical gap={token.marginMD}>
-        <Typography.Text strong>{t(`emergency.guides.${id}.first`)}</Typography.Text>
-        {call && <Button type="primary" danger size="large" href={telHref(call)} icon={<Phone />}>
-          {id === "gas" ? t("emergency.callOutside") : `${t("emergency.call")} ${call}`}
-        </Button>}
-        {sections.map((section) => <section key={section}>
-          <Typography.Title level={5}>{t(`${section}.heading`)}</Typography.Title>
-          <Typography.Text>{t(`${section}.body`)}</Typography.Text>
-        </section>)}
-        <Typography.Link href={url} target="_blank" rel="noreferrer">{t("emergency.guideSource")} · {source}</Typography.Link>
-      </Flex>,
+    items={guides.map((guide) => ({
+      key: guide.id,
+      label: <Typography.Text strong style={{ fontSize: token.fontSizeLG }}>{t(`emergency.guides.${guide.id}.title`)}</Typography.Text>,
+      children: <GuideBody guide={guide} />,
     }))}
   />;
 }
