@@ -3412,7 +3412,7 @@ export const es = {
       "docIntro": "Fotos de DNI, carnet de la obra social y papeles importantes, por si se pierden los originales.",
       "guide": "Guías rápidas",
       "guideSummary": "Primeros auxilios, agua segura, gas y cortes de luz",
-      "guideIntro": "Pasos cortos para los primeros minutos. No reemplazan un curso: si podés, hacé uno de RCP."
+      "guideIntro": "Elegí la situación. Si el 107 no cubre tu localidad, usá el número local de emergencias médicas."
     },
     "contact": {
       "name": "Nombre",
@@ -3579,62 +3579,140 @@ export const es = {
       "privacy": "Las fotos quedan en este celular. Con la casa en la nube, viajan cifradas: el servidor no las puede ver. Cualquiera que abra la app en este celular las ve.",
       "photos": "Fotos del documento"
     },
+    "guideSource": "Fuente",
+    "callOutside": "Llamar al 100 desde afuera",
     "guides": {
       "cpr": {
-        "title": "No responde y no respira",
-        "1": "Fijate que el lugar sea seguro para vos.",
-        "2": "Llamá al 107 y poné el altavoz. Pedí que alguien busque un desfibrilador (DEA).",
-        "3": "Manos en el centro del pecho, una sobre otra. Brazos rectos.",
-        "4": "Empujá fuerte y rápido: 5 cm de profundidad, unas 2 veces por segundo. Dejá que el pecho suba.",
-        "5": "No pares hasta que llegue la ayuda o vuelva a respirar. Si llega el DEA, prendelo y seguí lo que dice."
+        "title": "RCP en adultos",
+        "first": "Si es seguro acercarte, hablale y tocá sus hombros. Si no responde y no respira normalmente, llamá al 107 en altavoz e iniciá compresiones. Los jadeos aislados también cuentan.",
+        "position": {
+          "heading": "Ubicá las manos",
+          "body": "Pedile a alguien que traiga un desfibrilador (DEA). Con la persona boca arriba sobre una superficie firme, arrodillate a su lado. Apoyá la base de una mano en el centro del pecho y la otra encima."
+        },
+        "rhythm": {
+          "heading": "Mantené el ritmo",
+          "body": "Con los hombros sobre las manos y los brazos rectos, hundí el pecho entre 5 y 6 cm. Hacé de 100 a 120 compresiones por minuto. Soltá la presión entre una y otra para que el pecho vuelva a subir."
+        },
+        "defibrillator": {
+          "heading": "Cuando llegue el DEA",
+          "body": "Encendelo y pegá los parches sobre el pecho descubierto según el dibujo. Alejá las manos de todos durante el análisis y la descarga. Retomá las compresiones cuando lo indique. Continuá hasta que respire normalmente o el equipo de emergencias tome el relevo."
+        }
       },
       "choking": {
-        "title": "Atragantamiento",
-        "1": "Si tose, dejalo toser. No le pegues en la espalda.",
-        "2": "Si no puede hablar ni respirar: 5 golpes fuertes entre los omóplatos, con la persona inclinada hacia adelante.",
-        "3": "Después, 5 compresiones abdominales: desde atrás, puño arriba del ombligo, hacia adentro y arriba.",
-        "4": "Alterná 5 y 5 hasta que salga. Si se desmaya, llamá al 107 y empezá RCP.",
-        "5": "Bebés: boca abajo sobre tu brazo, 5 golpes en la espalda y 5 empujes en el pecho con dos dedos. Nunca en la panza."
+        "title": "Atragantamiento desde 1 año",
+        "first": "Si puede toser con fuerza, alentá la tos y quedate cerca. Si la tos pierde fuerza, no sale la voz o no entra aire, pedí que llamen al 107. Si estás solo, usá el altavoz.",
+        "blows": {
+          "heading": "Mientras está consciente",
+          "body": "Sostené el pecho e incliná a la persona hacia adelante. Con la base de la mano, dale hasta cinco golpes separados entre los omóplatos. Frená si expulsa el objeto."
+        },
+        "thrusts": {
+          "heading": "Si el objeto sigue trabado",
+          "body": "Desde atrás, poné un puño justo arriba del ombligo y sujetalo con la otra mano. Hacé hasta cinco empujes rápidos hacia adentro y arriba. En un embarazo avanzado o si no podés rodear el abdomen, hacé los empujes sobre el pecho. Alterná golpes y empujes mientras siga la obstrucción."
+        },
+        "collapse": {
+          "heading": "Si pierde el conocimiento",
+          "body": "Sostené a la persona al bajarla al piso. Iniciá RCP con compresiones y seguí al operador. Si al abrir la boca ves el objeto y está a tu alcance, retiralo. Pasar los dedos a ciegas puede empujarlo más adentro."
+        }
+      },
+      "infant": {
+        "title": "Atragantamiento en menores de 1 año",
+        "first": "Si el bebé llora o tose con fuerza, dejalo toser y vigilá su respiración. Si no puede llorar, toser con fuerza ni respirar, pedí que llamen al 107 o poné el teléfono en altavoz.",
+        "support": {
+          "heading": "Sostené la cabeza",
+          "body": "Sentate y apoyá el antebrazo en tu muslo. Colocá al bebé boca abajo sobre el antebrazo, con la cabeza más baja que el pecho. Sostené la mandíbula sin apretar la garganta. Dale hasta cinco golpes firmes entre los omóplatos con la base de la mano."
+        },
+        "thrusts": {
+          "heading": "Si sigue sin respirar",
+          "body": "Sostené la cabeza al girarlo boca arriba. Mantenela más baja que el pecho. Con la base de una mano, hacé hasta cinco empujes breves en el centro del pecho, sobre la mitad inferior del esternón. Nunca presiones el abdomen. Alterná las dos maniobras hasta que salga el objeto o deje de responder."
+        },
+        "collapse": {
+          "heading": "Si deja de responder",
+          "body": "Acostalo boca arriba sobre una superficie firme. Iniciá RCP para lactantes empezando por las compresiones. Seguí las instrucciones del operador en altavoz. Retirá de la boca solo un objeto que puedas ver y alcanzar."
+        }
       },
       "bleeding": {
-        "title": "Sangra mucho",
-        "1": "Apretá fuerte sobre la herida con una tela limpia.",
-        "2": "No la levantes para mirar. Si se empapa, poné otra encima.",
-        "3": "Si es un brazo o una pierna, levantalo por arriba del corazón.",
-        "4": "Llamá al 107 si no para o si sale a chorros.",
-        "5": "Si no para y corre peligro su vida, atá un torniquete 5 cm arriba de la herida y anotá la hora."
+        "title": "Hemorragia externa",
+        "first": "Si la sangre sale a chorros, forma un charco o empapa la ropa enseguida, pedí que llamen al 107 mientras hacés presión. Si estás solo, llamá en altavoz.",
+        "locate": {
+          "heading": "Encontrá el punto de sangrado",
+          "body": "Apartá la ropa lo necesario para ver la herida. Usá guantes si están a mano. Apoyá una gasa o un paño limpio sobre el punto que sangra y presioná con firmeza. Si hay un objeto clavado, dejalo en su lugar y presioná a los lados."
+        },
+        "pressure": {
+          "heading": "Sostené la presión",
+          "body": "Mantené la primera gasa en su lugar aunque se empape. Levantarla para mirar interrumpe la presión. Si el sangrado de un brazo o una pierna pone en riesgo la vida y sabés usar un torniquete comercial, aplicalo según tu capacitación."
+        },
+        "monitor": {
+          "heading": "Hasta el relevo",
+          "body": "Seguí presionando hasta que el sangrado ceda o alguien te releve. Abrigá a la persona. Si vuelve a sangrar, retomá la presión. Avisale al operador si cambia la respiración o deja de responder."
+        }
       },
       "burns": {
-        "title": "Quemaduras",
-        "1": "Enfriá con agua de la canilla durante 20 minutos. Sin hielo.",
-        "2": "Sacá anillos, relojes y ropa que no esté pegada.",
-        "3": "No revientes ampollas. Nada de cremas, manteca ni pasta de dientes.",
-        "4": "Tapá suelto con film o una tela limpia.",
-        "5": "Llamá al 107 si es grande, en la cara, manos o genitales, por electricidad, o en un chico."
+        "title": "Quemaduras por calor o líquidos",
+        "first": "Alejá a la persona de la fuente de calor. Si inhaló humo y le cuesta respirar, o si la quemadura es extensa o profunda, pedí una ambulancia de inmediato.",
+        "cool": {
+          "heading": "Enfriá la piel",
+          "body": "Poné la zona bajo agua corriente fresca durante 20 minutos. Enfriá solo la zona lesionada y mantené abrigado el resto del cuerpo. Sacá anillos y relojes antes de que se hinche la piel. Dejá en su lugar cualquier prenda pegada."
+        },
+        "cover": {
+          "heading": "Protegé la zona",
+          "body": "Después de enfriar, cubrí la piel con una gasa estéril que no se adhiera, apoyada sin apretar. Evitá el hielo y las cremas. Dejá las ampollas intactas."
+        },
+        "urgent": {
+          "heading": "Cuándo ir a la guardia",
+          "body": "Buscá atención urgente si afecta cara, manos o genitales, o si la piel está blanca, oscura o insensible. Una lesión eléctrica o química también necesita atención urgente aunque la marca parezca pequeña."
+        }
       },
       "water": {
-        "title": "Agua segura para tomar",
-        "1": "Hervir: que hierva con burbujas 1 minuto. Dejala enfriar tapada.",
-        "2": "Sin fuego: 2 gotas de lavandina común (sin perfume ni aditivos) por cada litro. Mezclá y esperá 30 minutos.",
-        "3": "Si está turbia, filtrala antes con una tela limpia y dejala reposar. Después, 4 gotas por litro.",
-        "4": "Guardala en bidones limpios y tapados, lejos del sol.",
-        "5": "Calculá 3 litros por persona por día, solo para tomar y cocinar."
+        "title": "Agua segura para beber y cocinar",
+        "first": "Si sospechás combustible o químicos en el agua, usá agua envasada o la que entregue la autoridad local. Hervir o agregar lavandina no elimina esos contaminantes.",
+        "clarify": {
+          "heading": "Si el riesgo es microbiano",
+          "body": "Si está turbia, dejá que el sedimento se asiente. Pasá el agua de arriba por un paño limpio. Todavía necesita desinfección. Elegí uno de los dos métodos siguientes."
+        },
+        "boil": {
+          "heading": "Opción 1 · Hervor",
+          "body": "Contá tres minutos desde que toda el agua hierva con burbujas continuas. Dejala enfriar tapada en el mismo recipiente."
+        },
+        "disinfect": {
+          "heading": "Opción 2 · Lavandina apta",
+          "body": "Buscá en el rótulo que sea apta para desinfectar agua de bebida. Medí los litros y usá la dosis del envase para ese volumen. Mezclá y esperá al menos 30 minutos, o más si lo indica el rótulo. Si no podés leer la dosis, elegí el hervor."
+        },
+        "store": {
+          "heading": "Al guardarla",
+          "body": "Usá un recipiente limpio con tapa. Serví el agua sin meter vasos ni manos. Usá esa misma agua para cocinar, hacer hielo y cepillarte los dientes."
+        }
       },
       "gas": {
-        "title": "Olor a gas",
-        "1": "No prendas ni apagues luces ni aparatos. No uses fósforos.",
-        "2": "Abrí puertas y ventanas.",
-        "3": "Cerrá la llave de paso del gas (mirá Llaves de paso).",
-        "4": "Salgan todos de la casa.",
-        "5": "Llamá a la empresa de gas o al 100 desde afuera, lejos del olor."
+        "title": "Olor a gas en la vivienda",
+        "first": "Salgan al aire libre. Dejá el teléfono guardado hasta estar afuera y lejos del olor. Una chispa puede encender el gas acumulado.",
+        "exit": {
+          "heading": "Al salir",
+          "body": "Avisá a quienes estén cerca usando la voz. Usá las escaleras. Dejá luces, enchufes y timbres como están. Evitá encendedores y fósforos. Salí sin detenerte a buscar la pérdida."
+        },
+        "call": {
+          "heading": "Desde un lugar seguro",
+          "body": "Llamá a la guardia de tu distribuidora de gas. Si hay peligro inmediato, llamá a bomberos al 100. Indicá dirección, piso y si alguien quedó adentro."
+        },
+        "return": {
+          "heading": "Antes de volver",
+          "body": "Esperá afuera hasta que bomberos o la distribuidora autoricen el ingreso. Aunque haya desaparecido el olor, dejá la revisión y la puesta en servicio a personal habilitado."
+        }
       },
       "outage": {
-        "title": "Corte de luz",
-        "1": "Desenchufá heladera, computadora y tele: al volver la luz puede haber picos.",
-        "2": "Usá linternas. Velas solo a la vista y lejos de cortinas.",
-        "3": "No abras la heladera: aguanta unas 4 horas. Un freezer lleno, unas 48.",
-        "4": "Nunca uses un generador, brasero o parrilla adentro: el monóxido mata sin olor.",
-        "5": "Cuidá la batería: poné el celular en ahorro de energía."
+        "title": "Corte de luz prolongado",
+        "first": "Si alguien depende de un equipo médico eléctrico, activá su respaldo y contactá al servicio que lo atiende. Si el equipo dejó de funcionar y la persona está en riesgo, llamá al 107.",
+        "power": {
+          "heading": "En los primeros minutos",
+          "body": "Anotá la hora del corte para saber cuánto tiempo llevan los alimentos sin frío. Alumbrá con linterna. Apagá hornallas eléctricas y estufas para que no arranquen solas al volver la luz."
+        },
+        "generator": {
+          "heading": "Si usás un generador",
+          "body": "Ubicalo al aire libre, a más de 6 metros de puertas, ventanas y ventilaciones, con el escape orientado lejos de la casa. Un garaje con la puerta abierta también acumula monóxido. Usá braseros y parrillas solo afuera."
+        },
+        "food": {
+          "heading": "Cuando vuelva la luz",
+          "body": "Con la puerta cerrada, la heladera conserva el frío unas 4 horas. Pasado ese tiempo, descartá carne, lácteos y sobras salvo que se hayan mantenido a 4 °C o menos. Un freezer cerrado conserva el frío unas 48 horas si está lleno y 24 si está a la mitad. Nunca pruebes comida para decidir si es segura."
+        }
       }
     },
     "printSheet": {

@@ -1,14 +1,15 @@
 "use client";
 
 import { Button, Collapse, Divider, Flex, Tag, Typography, theme } from "antd";
-import { BookUser, Dog, Droplet, FileText, Flame, HeartPulse, MapPin, MessageSquare, Phone, Plus, Radio, Wrench, Zap } from "lucide-react";
+import { BookUser, Dog, Droplet, FileText, Flame, MapPin, MessageSquare, Phone, Plus, Radio, Wrench, Zap } from "lucide-react";
 import Link from "next/link";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useState, type ReactNode } from "react";
-import { EmergencyIllustration, EmptyState, IconTile, ListRow, MemberAvatar } from "@/components/ui";
+import { EmptyState, IconTile, ListRow, MemberAvatar } from "@/components/ui";
 import { PhotoGallery } from "@/features/media/components/PhotoGallery";
 import { useMembers } from "@/features/members/hooks";
 import { usePets } from "@/features/pets/hooks";
+import { guides } from "../guides";
 import { useI18n } from "@/i18n";
 import { db } from "@/lib/db";
 import { spaceHref } from "@/lib/navigation/routes";
@@ -360,26 +361,27 @@ export function DocsPane({ data, editable }: { data: EmergencyData; editable: bo
 
 // --- Guías -------------------------------------------------------------------------------
 
-export const GUIDES = ["cpr", "choking", "bleeding", "burns", "water", "gas", "outage"] as const;
-const GUIDE_CALL: Partial<Record<(typeof GUIDES)[number], string>> = { cpr: "107", choking: "107", bleeding: "107", burns: "107", gas: "100" };
-
 export function GuidesPane() {
   const { t } = useI18n();
   const { token } = theme.useToken();
   return <Collapse
+    accordion
     ghost
     size="large"
-    items={GUIDES.map((guide) => ({
-      key: guide,
-      label: <Flex align="center" gap={token.marginSM}><IconTile icon={guide === "gas" || guide === "outage" ? Flame : HeartPulse} color={guide === "water" ? "cyan" : guide === "gas" || guide === "outage" ? "orange" : "red"} size={36} /><Typography.Text strong style={{ fontSize: token.fontSizeLG }}>{t(`emergency.guides.${guide}.title`)}</Typography.Text></Flex>,
-      children: <Flex vertical gap={token.marginSM}>
-        <EmergencyIllustration kind={guide} label={t(`emergency.guides.${guide}.title`)} />
-        <ol style={{ margin: 0, paddingInlineStart: token.paddingLG }}>
-          {([1, 2, 3, 4, 5] as const).map((step) => <li key={step} style={{ marginBottom: token.marginXS, fontSize: token.fontSizeLG }}>{t(`emergency.guides.${guide}.${step}`)}</li>)}
-        </ol>
-        {GUIDE_CALL[guide] && <Button type="primary" danger size="large" href={telHref(GUIDE_CALL[guide]!)} icon={<Phone />}>{`${t("emergency.call")} ${GUIDE_CALL[guide]}`}</Button>}
+    items={guides.map(({ id, sections, call, source, url }) => ({
+      key: id,
+      label: <Typography.Text strong style={{ fontSize: token.fontSizeLG }}>{t(`emergency.guides.${id}.title`)}</Typography.Text>,
+      children: <Flex vertical gap={token.marginMD}>
+        <Typography.Text strong>{t(`emergency.guides.${id}.first`)}</Typography.Text>
+        {call && <Button type="primary" danger size="large" href={telHref(call)} icon={<Phone />}>
+          {id === "gas" ? t("emergency.callOutside") : `${t("emergency.call")} ${call}`}
+        </Button>}
+        {sections.map((section) => <section key={section}>
+          <Typography.Title level={5}>{t(`${section}.heading`)}</Typography.Title>
+          <Typography.Text>{t(`${section}.body`)}</Typography.Text>
+        </section>)}
+        <Typography.Link href={url} target="_blank" rel="noreferrer">{t("emergency.guideSource")} · {source}</Typography.Link>
       </Flex>,
     }))}
   />;
 }
-

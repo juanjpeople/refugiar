@@ -112,15 +112,12 @@ export function EmergencyIllustration({ kind, label }: EmergencyIllustrationProp
 
       {kind === "water" && (
         <g strokeLinecap="round" strokeLinejoin="round">
-          {/* Olla hirviendo (1 minuto) */}
+          {/* Olla hirviendo */}
           <rect x="26" y="56" width="66" height="44" rx="6" fill={subtle} stroke={ink} strokeWidth="2.5" />
           <line x1="20" y1="64" x2="26" y2="64" stroke={ink} strokeWidth="3" />
           <line x1="92" y1="64" x2="98" y2="64" stroke={ink} strokeWidth="3" />
           <path d="M44 46 Q48 36 44 28 M59 46 Q63 36 59 28 M74 46 Q78 36 74 28" fill="none" stroke={accent.solid} strokeWidth="2.5" />
           <path d="M40 106 Q46 98 52 106 Q59 98 66 106 Q72 98 78 106" fill="none" stroke={danger.solid} strokeWidth="2.5" />
-          {/* O bien 2 gotas de lavandina por litro */}
-          <path d="M148 32 C141 43 139 49 139 53 A9 9 0 0 0 157 53 C157 49 155 43 148 32 Z" fill={accent.solid} />
-          <path d="M172 44 C167 52 165 56 165 59 A7 7 0 0 0 179 59 C179 56 177 52 172 44 Z" fill={accent.solid} opacity="0.8" />
           {/* Jarra / botella limpia con tilde */}
           <rect x="142" y="72" width="44" height="34" rx="6" fill={surface} stroke={ink} strokeWidth="2.5" />
           <circle cx="204" cy="88" r="11" fill={ok.bg} stroke={ok.solid} strokeWidth="2.2" />
