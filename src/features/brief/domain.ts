@@ -17,6 +17,8 @@ export const NEWS_SOURCES = [
   { id: "chequeado", name: "Chequeado", url: "https://chequeado.com/feed/", site: "https://chequeado.com" },
   { id: "dw", name: "DW Español", url: "https://rss.dw.com/rdf/rss-sp-all", site: "https://www.dw.com" },
 ] as const;
-export interface WeatherBrief { city: string; at: number; validAt: string; temperature: number; min: number; max: number; }
+/** One forecast day (civil date in Argentina): temperatures in °C and rain in mm. */
+export interface WeatherDay { date: string; min: number; max: number; rain: number; }
+export interface WeatherBrief { city: string; at: number; validAt: string; temperature: number; min: number; max: number; days?: WeatherDay[]; }
 export interface NewsItem { title: string; url: string; published: string | null; }
 export interface NewsBrief { source: string; at: number; items: NewsItem[]; }

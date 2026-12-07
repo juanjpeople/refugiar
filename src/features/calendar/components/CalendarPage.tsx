@@ -1,10 +1,11 @@
 "use client";
 
-import { Button, Flex, Grid, Segmented, Tooltip, Typography, theme } from "antd";
+import { Button, Flex, Grid, Popover, Segmented, Switch, Tooltip, Typography, theme } from "antd";
 import dayjs, { type Dayjs } from "dayjs";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChefHat, ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { ChefHat, ChevronLeft, ChevronRight, CloudRain, Layers, Moon, Plus, Snowflake } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Can } from "@/components/auth/Can";
 import { RequirePermission } from "@/components/auth/RequirePermission";
@@ -13,17 +14,29 @@ import { MemberAvatar } from "@/components/ui/MemberAvatar";
 import { useElementWidth } from "@/hooks/useElementWidth";
 import { useNow } from "@/hooks/useNow";
 import { useMembers } from "@/features/members/hooks";
+import { CITIES, type WeatherDay } from "@/features/brief/domain";
+import { useBriefStore } from "@/features/brief/store";
+import { useNetworkPolicy } from "@/lib/network/policy";
 import { useI18n } from "@/i18n";
 import { APPEARANCE_ICONS, tint } from "@/lib/appearance";
 import { usePermission } from "@/lib/auth/hooks";
 import { DURATION, EASE_OUT } from "@/lib/motion";
-import type { CalendarEvent, Occurrence } from "../domain";
+import { compareOccurrences, type CalendarEvent, type Occurrence } from "../domain";
 import { useOccurrences } from "../hooks";
+import { calendarLayers, useCalendarLayers, useGardenOccurrences } from "../layers";
+import { moonPhaseTimes, type MoonPhase } from "../sky";
 import { ReminderButton } from "./ReminderButton";
 import { EventModal } from "./EventModal";
 import { CalendarSettingsButton } from "./CalendarOptions";
 
 type View = "week" | "month";
+
+/** Luna y pronóstico de un día, para mostrar junto a su número. */
+interface Sky {
+  moon?: MoonPhase;
+  weather?: WeatherDay;
+}
+type SkyOf = (day: Dayjs) => Sky;
 
 /** Ancho mínimo del área para mostrar la semana en 7 columnas (si no, una fila por día). */
 const WEEK_COLUMNS_MIN = 840;
@@ -64,7 +77,26 @@ export function CalendarPage() {
 
   const from = days[0].valueOf();
   const to = days[days.length - 1].add(1, "day").valueOf();
-  const occurrences = useOccurrences(from, to);
+  const router = useRouter();
+  const layers = useCalendarLayers();
+  const saved = useOccurrences(from, to);
+  const garden = useGardenOccurrences(from, to, layers.garden);
+  const occurrences = useMemo(
+    () => saved && [...saved, ...garden].sort(compareOccurrences),
+    [saved, garden],
+  );
+  const brief = useBriefStore();
+  const forecast = brief.weather?.city === brief.city ? brief.weather : null;
+  const skyOf = useMemo<SkyOf>(() => {
+    const moon = new Map<string, MoonPhase>();
+    if (layers.moon) for (const p of moonPhaseTimes(from, to)) moon.set(dayjs(p.at).format("YYYY-MM-DD"), p.phase);
+    const weather = new Map<string, WeatherDay>();
+    if (layers.weather) for (const d of forecast?.days ?? []) weather.set(d.date, d);
+    return (day) => {
+      const key = day.format("YYYY-MM-DD");
+      return { moon: moon.get(key), weather: weather.get(key) };
+    };
+  }, [layers.moon, layers.weather, forecast, from, to]);
   const visible = (occurrences ?? []).filter((occurrence) => !filter || occurrence.participantIds.length === 0 || occurrence.participantIds.includes(filter));
 
   const move = (step: number) => {
@@ -79,7 +111,10 @@ export function CalendarPage() {
   // Solo la primera letra en mayúscula ("Octubre de 2026", no "Octubre De 2026").
   const title = rawTitle.charAt(0).toUpperCase() + rawTitle.slice(1);
 
-  const openOccurrence = (occurrence: Occurrence) => occurrence.event && setModal({ event: occurrence.event, occurrence: { start: occurrence.start, end: occurrence.end } });
+  const openOccurrence = (occurrence: Occurrence) => {
+    if (occurrence.href) router.push(occurrence.href);
+    else if (occurrence.event) setModal({ event: occurrence.event, occurrence: { start: occurrence.start, end: occurrence.end } });
+  };
   const addOn = (day: Dayjs) => canManage && setModal({ day });
 
   return (
@@ -132,6 +167,7 @@ export function CalendarPage() {
               </Tooltip>
             ))}
           </Flex>
+          <LayersButton forecastAt={forecast?.days?.length ? forecast.at : undefined} city={CITIES.find((c) => c.id === brief.city)?.name} />
           <Segmented<View>
             value={view}
             onChange={setView}
@@ -157,12 +193,13 @@ export function CalendarPage() {
             transition={{ duration: DURATION.fast, ease: EASE_OUT }}
           >
             {view === "week" ? (
-              <WeekView days={days} occurrences={visible} stacked={!columns} onOpen={openOccurrence} onAdd={canManage ? addOn : undefined} />
+              <WeekView days={days} occurrences={visible} stacked={!columns} skyOf={skyOf} onOpen={openOccurrence} onAdd={canManage ? addOn : undefined} />
             ) : (
               <MonthView
                 days={days}
                 month={cursor.month()}
                 occurrences={visible}
+                skyOf={skyOf}
                 compact={areaWidth < MONTH_COMPACT_MAX}
                 onOpen={openOccurrence}
                 onAdd={canManage ? addOn : undefined}
@@ -222,12 +259,14 @@ function WeekView({
   days,
   occurrences,
   stacked,
+  skyOf,
   onOpen,
   onAdd,
 }: {
   days: Dayjs[];
   occurrences: Occurrence[];
   stacked: boolean;
+  skyOf: SkyOf;
   onOpen: (occurrence: Occurrence) => void;
   onAdd?: (day: Dayjs) => void;
 }) {
@@ -268,7 +307,10 @@ function WeekView({
           >
             {stacked ? (
               <>
-                <DayHeader day={day} />
+                <Flex vertical gap={4} style={{ minWidth: 0 }}>
+                  <DayHeader day={day} />
+                  <DaySky sky={skyOf(day)} />
+                </Flex>
                 <Flex vertical gap={6} style={{ minWidth: 0 }}>
                   {items.length === 0 && (
                     <Typography.Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
@@ -285,6 +327,7 @@ function WeekView({
                   <DayHeader day={day} vertical />
                   {onAdd && <Button type="text" size="small" icon={<Plus />} aria-label={t("calendar.newEvent")} onClick={() => onAdd(day)} />}
                 </Flex>
+                <DaySky sky={skyOf(day)} />
                 {items.length === 0 && (
                   <Typography.Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
                     {t("calendar.empty")}
@@ -304,6 +347,7 @@ function MonthView({
   days,
   month,
   occurrences,
+  skyOf,
   compact,
   onOpen,
   onAdd,
@@ -312,6 +356,7 @@ function MonthView({
   days: Dayjs[];
   month: number;
   occurrences: Occurrence[];
+  skyOf: SkyOf;
   compact: boolean;
   onOpen: (occurrence: Occurrence) => void;
   onAdd?: (day: Dayjs) => void;
@@ -376,6 +421,7 @@ function MonthView({
               >
                 {day.date()}
               </span>
+              <DaySky sky={skyOf(day)} compact />
               {compact ? (
                 // Sin lugar para títulos: un punto por evento; tocar el día abre su semana.
                 items.length > 0 && (
@@ -431,7 +477,7 @@ function EventChip({ occurrence, onOpen, detailed = false, past = false }: { occ
         all: "unset",
         boxSizing: "border-box",
         width: "100%",
-        cursor: occurrence.event ? "pointer" : "default",
+        cursor: occurrence.event || occurrence.href ? "pointer" : "default",
         padding: detailed ? "6px 8px" : "2px 6px",
         borderRadius: token.borderRadius,
         background: palette.bg,
@@ -492,5 +538,87 @@ function NowMarker() {
       <span style={{ flex: 1, height: 2, borderRadius: 1, background: token.colorError }} />
       <span style={{ fontSize: token.fontSizeSM, fontWeight: 600, color: token.colorError, fontVariantNumeric: "tabular-nums" }}>{format.time(now)}</span>
     </Flex>
+  );
+}
+
+/** Fase de la luna y pronóstico del día. Compacto: solo íconos con su descripción. */
+function DaySky({ sky, compact = false }: { sky: Sky; compact?: boolean }) {
+  const { token } = theme.useToken();
+  const { t } = useI18n();
+  const { moon, weather } = sky;
+  if (!moon && !weather) return null;
+  const moonLabel = moon && t(`calendar.moon.${moon}`);
+  const frost = weather && weather.min <= 2;
+  const rain = weather && weather.rain >= 0.5;
+  const weatherLabel =
+    weather &&
+    [
+      t("calendar.weather.range", { min: Math.round(weather.min), max: Math.round(weather.max) }),
+      rain ? t("calendar.weather.rain", { mm: weather.rain }) : "",
+      frost ? t("calendar.weather.frost") : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  const label = [moonLabel, weatherLabel].filter(Boolean).join(" · ");
+  if (compact)
+    return (
+      <Tooltip title={label}>
+        <span role="img" aria-label={label} style={{ display: "inline-flex", gap: 2, color: token.colorTextSecondary, fontSize: token.fontSizeSM, pointerEvents: "auto" }}>
+          {moon && <Moon />}
+          {rain && <CloudRain />}
+          {frost && <Snowflake style={{ color: token.colorInfo }} />}
+        </span>
+      </Tooltip>
+    );
+  return (
+    <Flex vertical gap={2} style={{ fontSize: token.fontSizeSM, color: token.colorTextSecondary, minWidth: 0 }}>
+      {moon && (
+        <Flex align="center" gap={4}>
+          <Moon />
+          <span>{moonLabel}</span>
+        </Flex>
+      )}
+      {weather && (
+        <Flex align="center" gap={4} wrap title={weatherLabel}>
+          {frost ? <Snowflake style={{ color: token.colorInfo }} /> : rain ? <CloudRain /> : null}
+          <span style={{ fontVariantNumeric: "tabular-nums" }}>
+            {t("calendar.weather.range", { min: Math.round(weather.min), max: Math.round(weather.max) })}
+            {rain ? ` · ${t("calendar.weather.rain", { mm: weather.rain })}` : ""}
+          </span>
+        </Flex>
+      )}
+    </Flex>
+  );
+}
+
+/** Qué más muestra el calendario: huerta, luna y clima. Cada capa explica de dónde sale. */
+function LayersButton({ forecastAt, city }: { forecastAt?: number; city?: string }) {
+  const { token } = theme.useToken();
+  const { t, format } = useI18n();
+  const layers = useCalendarLayers();
+  const weatherAllowed = useNetworkPolicy((s) => s.weather);
+  const weatherHint = !city || !weatherAllowed
+    ? t("calendar.layers.weatherSetup")
+    : forecastAt
+      ? t("calendar.layers.weatherSaved", { city, date: format.date(forecastAt, { dateStyle: "short", timeStyle: "short" }) })
+      : t("calendar.layers.weatherPending", { city });
+  const content = (
+    <Flex vertical gap={token.marginSM} style={{ maxWidth: 320 }}>
+      {calendarLayers.map((layer) => (
+        <Flex key={layer} align="flex-start" gap={token.marginSM}>
+          <Switch checked={layers[layer]} onChange={(on) => layers.toggle(layer, on)} aria-label={t(`calendar.layers.${layer}`)} />
+          <Flex vertical>
+            <Typography.Text strong>{t(`calendar.layers.${layer}`)}</Typography.Text>
+            <Typography.Text type="secondary">{layer === "weather" ? weatherHint : t(`calendar.layers.${layer}Hint`)}</Typography.Text>
+          </Flex>
+        </Flex>
+      ))}
+      <Typography.Text type="secondary">{t("calendar.layers.device")}</Typography.Text>
+    </Flex>
+  );
+  return (
+    <Popover trigger="click" placement="bottomRight" title={t("calendar.layers.title")} content={content}>
+      <Button icon={<Layers />}>{t("calendar.layers.title")}</Button>
+    </Popover>
   );
 }

@@ -100,6 +100,8 @@ export interface Occurrence {
   event: CalendarEvent | null;
   birthdayOf?: string;
   holiday?: boolean;
+  /** Derived entries from another section (for example, the garden) open there. */
+  href?: string;
 }
 
 /** Suma `n` repeticiones respetando el calendario (31/1 + 1 mes = último día de febrero). */

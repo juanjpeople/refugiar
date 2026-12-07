@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Col, Flex, Form, Input, InputNumber, Modal, Row, Segmented, Select, Typography, theme } from "antd";
+import { Button, Col, Collapse, Flex, Form, Input, InputNumber, Modal, Row, Segmented, Select, Switch, Typography, theme } from "antd";
 import dayjs from "dayjs";
 import { useEffect, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
@@ -84,6 +84,11 @@ export function RecordForm({
   const packet = Form.useWatch("packet", form);
   const watchSpecies = Form.useWatch("species", form);
   const watchPlants = Form.useWatch("plantCount", form);
+  const placeOnMap = Form.useWatch("placeOnMap", form);
+  /** Una siembra nueva o sin ubicar puede pasar al croquis; si no, queda suelta en el lugar. */
+  const canPlace =
+    editor === "lot" && parent?.kind === "bed" && (initial?.kind !== "lot" || initial.loose === true);
+  const placing = canPlace && placeOnMap === true;
   const lang = locale as Locale;
   const region = rows.find((r) => r.kind === "settings")?.region ?? regions[0];
   const lotCrop = editor === "lot" ? findCrop(watchSpecies ?? "") : undefined;
@@ -170,6 +175,32 @@ export function RecordForm({
         : (watchWidth * watchLength) / 10000
       : 0;
 
+  const sizeFields = (
+    <>
+      <Row gutter={token.marginSM}>
+        <Col span={12}>
+          {number("width", sizeUnit === "m" && editor === "bed" ? 0.05 : 1, 100000, true, sizeUnit === "m" && editor === "bed" ? 2 : 0)}
+        </Col>
+        <Col span={12}>
+          {number("length", sizeUnit === "m" && editor === "bed" ? 0.05 : 1, 100000, true, sizeUnit === "m" && editor === "bed" ? 2 : 0)}
+        </Col>
+        <Col span={12}>
+          {number("x", 0, 100000, true, sizeUnit === "m" && editor === "bed" ? 2 : 0)}
+        </Col>
+        <Col span={12}>
+          {number("y", 0, 100000, true, sizeUnit === "m" && editor === "bed" ? 2 : 0)}
+        </Col>
+      </Row>
+      {editor === "bed" && liveAreaM2 > 0 && (
+        <Typography.Paragraph type="secondary">
+          {t("garden.surfaceM2", {
+            m2: liveAreaM2.toLocaleString(locale, { maximumFractionDigits: 2 }),
+          })}
+        </Typography.Paragraph>
+      )}
+    </>
+  );
+
   return (
     <Modal
       open
@@ -221,6 +252,8 @@ export function RecordForm({
           if (busy) return;
           setBusy(true);
           delete values.guideCrop;
+          const placed = values.placeOnMap === true;
+          delete values.placeOnMap;
           const { text: note, custom, ...fields } = values;
           const measurements = definitions
             .filter((f) => custom?.[f.id] !== undefined && custom[f.id] !== "")
@@ -248,6 +281,7 @@ export function RecordForm({
                   : {}),
                 ...(editor === "field" ? { unit: values.unitLabel } : {}),
                 ...(editor === "lot" ? { parent: parent?.id, soil: "" } : {}),
+                ...(canPlace ? { loose: !placed } : {}),
                 ...(editor === "lot" || editor === "packet" ? { variety: values.variety ?? "" } : {}),
               };
           try {
@@ -355,18 +389,35 @@ export function RecordForm({
               <Select options={areaTypes.map((value) => ({ value, label: t(AREA_KEY[value]) }))} />,
             )}
             {text("name")}
-            {text("soil")}
-            {number("sun", 0, 24)}
-            <Form.Item label={t("garden.sizeUnit")}>
-              <Segmented
-                value={sizeUnit}
-                onChange={(v) => switchBedUnit(v as "cm" | "m")}
-                options={[
-                  { value: "cm", label: t("garden.cm") },
-                  { value: "m", label: t("garden.meters") },
-                ]}
-              />
-            </Form.Item>
+            <Collapse
+              size="small"
+              items={[
+                {
+                  key: "details",
+                  label: t("garden.bedDetails"),
+                  forceRender: true,
+                  children: (
+                    <>
+                      <Typography.Paragraph type="secondary">{t("garden.bedDetailsHint")}</Typography.Paragraph>
+                      <Form.Item label={t("garden.sizeUnit")}>
+                        <Segmented
+                          value={sizeUnit}
+                          onChange={(v) => switchBedUnit(v as "cm" | "m")}
+                          options={[
+                            { value: "cm", label: t("garden.cm") },
+                            { value: "m", label: t("garden.meters") },
+                          ]}
+                        />
+                      </Form.Item>
+                      {sizeFields}
+                      {number("sun", 0, 24)}
+                      {text("soil", false)}
+                      {field("notes", <Input.TextArea maxLength={2000} />, false)}
+                    </>
+                  ),
+                },
+              ]}
+            />
           </>
         )}
         {editor === "lot" && (
@@ -448,19 +499,29 @@ export function RecordForm({
               </Flex>
             )}
             {initial?.kind !== "lot" && choice("stage", stages.slice(0, -1))}
-            {initial?.kind !== "lot" && field("date", <Input type="date" />)}
+            {field("date", <Input type="date" />)}
             {field("transplant", <Input type="date" />, false)}
             {number("days", 1, 3650)}
             {field("notes", <Input.TextArea maxLength={2000} />, false)}
           </>
         )}
-        {editor === "lot" && initial?.kind !== "lot" && parent?.kind === "bed" && (
+        {canPlace && (
+          <Form.Item
+            name="placeOnMap"
+            label={t("garden.placeOnMap")}
+            extra={t("garden.placeOnMapHint")}
+            valuePropName="checked"
+          >
+            <Switch />
+          </Form.Item>
+        )}
+        {placing && parent?.kind === "bed" && (
           <Form.Item shouldUpdate>
             {() => {
               const rect = form.getFieldsValue(["x", "y", "width", "length"]);
               const siblings = rows
                 .filter((r) => r.kind === "lot")
-                .filter((l) => l.parent === parent.id && l.stage !== "finished");
+                .filter((l) => l.parent === parent.id && l.stage !== "finished" && !l.loose && l.id !== initial?.id);
               return (
                 <>
                   <Typography.Paragraph type="secondary" style={{ marginBottom: token.marginXS }}>
@@ -482,32 +543,7 @@ export function RecordForm({
             }}
           </Form.Item>
         )}
-        {(editor === "bed" || (editor === "lot" && initial?.kind !== "lot")) && (
-          <>
-            <Row gutter={token.marginSM}>
-              <Col span={12}>
-                {number("width", sizeUnit === "m" && editor === "bed" ? 0.05 : 1, 100000, true, sizeUnit === "m" && editor === "bed" ? 2 : 0)}
-              </Col>
-              <Col span={12}>
-                {number("length", sizeUnit === "m" && editor === "bed" ? 0.05 : 1, 100000, true, sizeUnit === "m" && editor === "bed" ? 2 : 0)}
-              </Col>
-              <Col span={12}>
-                {number("x", 0, 100000, true, sizeUnit === "m" && editor === "bed" ? 2 : 0)}
-              </Col>
-              <Col span={12}>
-                {number("y", 0, 100000, true, sizeUnit === "m" && editor === "bed" ? 2 : 0)}
-              </Col>
-            </Row>
-            {editor === "bed" && liveAreaM2 > 0 && (
-              <Typography.Paragraph type="secondary">
-                {t("garden.surfaceM2", {
-                  m2: liveAreaM2.toLocaleString(locale, { maximumFractionDigits: 2 }),
-                })}
-              </Typography.Paragraph>
-            )}
-          </>
-        )}
-        {editor === "bed" && field("notes", <Input.TextArea maxLength={2000} />, false)}
+        {placing && sizeFields}
         {editor === "packet" && (
           <>
             {text("species")}
