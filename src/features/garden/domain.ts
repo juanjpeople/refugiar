@@ -61,6 +61,11 @@ export interface Lot extends Rectangle {
   packet?: string;
   used?: number;
   finishedOn?: string;
+  /**
+   * Siembra sin lugar en el croquis: ocupa todo el sector a efectos de superficie y no choca con
+   * otras siembras. Así se anota en segundos y se puede ubicar después.
+   */
+  loose?: boolean;
 }
 
 export interface Care {

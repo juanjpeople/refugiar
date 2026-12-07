@@ -1,4 +1,4 @@
-import { CITIES, NEWS_SOURCES, type NewsBrief, type WeatherBrief } from "../../src/features/brief/domain";
+import { CITIES, NEWS_SOURCES, type NewsBrief, type WeatherBrief, type WeatherDay } from "../../src/features/brief/domain";
 
 const TTL = 60 * 60 * 1000;
 const memory = new Map<string, { expires: number; value: unknown }>();
@@ -58,17 +58,37 @@ async function remote(url: string) {
   return { text: await readBounded(response), ttl: Number.isFinite(expires) ? Math.max(TTL, expires - Date.now()) : TTL };
 }
 
+type MetPoint = { time: string; data: { instant: { details: { air_temperature: number } }; next_1_hours?: { details?: { precipitation_amount?: number } }; next_6_hours?: { details?: { precipitation_amount?: number } } } };
+
+/** Argentina keeps UTC-3 all year, so a forecast day is the civil date at that offset. */
+function forecastDays(points: MetPoint[]): WeatherDay[] {
+  const days = new Map<string, WeatherDay>();
+  for (const point of points) {
+    const temperature = point.data.instant.details.air_temperature;
+    if (!Number.isFinite(temperature)) continue;
+    const date = new Date(Date.parse(point.time) - 3 * 3600_000).toISOString().slice(0, 10);
+    const rain = point.data.next_1_hours?.details?.precipitation_amount ?? point.data.next_6_hours?.details?.precipitation_amount ?? 0;
+    const day = days.get(date) ?? { date, min: temperature, max: temperature, rain: 0 };
+    day.min = Math.min(day.min, temperature);
+    day.max = Math.max(day.max, temperature);
+    day.rain = Math.round((day.rain + (Number.isFinite(rain) ? rain : 0)) * 10) / 10;
+    days.set(date, day);
+  }
+  return [...days.values()].slice(0, 8);
+}
+
 export async function weatherBrief(id: string): Promise<WeatherBrief | null> {
   const city = CITIES.find(entry => entry.id === id);
   if (!city) return null;
-  return cached(`weather/${id}`, async () => {
+  return cached(`weather-days/${id}`, async () => {
     const response = await remote(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${city.lat}&lon=${city.lon}`);
-    const data = JSON.parse(response.text) as { properties?: { timeseries?: { time: string; data: { instant: { details: { air_temperature: number } } } }[] } };
+    const data = JSON.parse(response.text) as { properties?: { timeseries?: MetPoint[] } };
     const now = Date.now();
-    const points = data.properties?.timeseries?.filter(point => Date.parse(point.time) >= now - 3600_000 && Date.parse(point.time) <= now + 24 * 3600_000) ?? [];
+    const series = data.properties?.timeseries?.filter(point => Date.parse(point.time) >= now - 3600_000) ?? [];
+    const points = series.filter(point => Date.parse(point.time) <= now + 24 * 3600_000);
     const temperatures = points.map(point => point.data.instant.details.air_temperature);
     if (!temperatures.length || !temperatures.every(Number.isFinite)) throw new Error("invalid-weather");
-    return { ttl: response.ttl, value: { city: id, at: now, validAt: points[0].time, temperature: temperatures[0], min: Math.min(...temperatures), max: Math.max(...temperatures) } satisfies WeatherBrief };
+    return { ttl: response.ttl, value: { city: id, at: now, validAt: points[0].time, temperature: temperatures[0], min: Math.min(...temperatures), max: Math.max(...temperatures), days: forecastDays(series) } satisfies WeatherBrief };
   }) as Promise<WeatherBrief>;
 }
 

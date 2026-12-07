@@ -2,8 +2,9 @@
 
 import { Button, Card, Flex, Typography, theme } from "antd";
 import dayjs from "dayjs";
-import { ArrowRight, CalendarCheck } from "lucide-react";
-import { SectionHeader } from "@/components/ui";
+import { ArrowRight, CalendarCheck, Snowflake } from "lucide-react";
+import { Callout, SectionHeader } from "@/components/ui";
+import { useBriefStore } from "@/features/brief/store";
 import { useI18n } from "@/i18n";
 import type { Locale } from "@/i18n/config";
 import { cropsForMonth, findCrop, type Crop } from "../crops";
@@ -23,7 +24,7 @@ interface Item {
   open?: () => void;
 }
 
-/** Lo que pide atención hoy, calculado con las fechas cargadas y la guía. Sin clima. */
+/** Lo que pide atención hoy, con las fechas cargadas, la guía y el último pronóstico guardado. */
 export function GardenToday({
   rows,
   region,
@@ -47,6 +48,14 @@ export function GardenToday({
       day: "numeric",
       month: "long",
     });
+  const brief = useBriefStore();
+  // Heladas en los próximos 3 días, del pronóstico que guardó Inicio (sin pedir nada a Internet acá).
+  const frost =
+    brief.weather?.city === brief.city
+      ? brief.weather.days?.find(
+          (d) => d.date >= today && d.date <= dayjs().add(3, "day").format("YYYY-MM-DD") && d.min <= 2,
+        )
+      : undefined;
   const beds = rows.filter((r): r is GardenRow<Bed> => r.kind === "bed");
   const cares = rows.filter((r): r is GardenRow<Care> => r.kind === "care");
   const items: Item[] = [];
@@ -142,7 +151,12 @@ export function GardenToday({
           title={t("garden.todayTitle")}
           description={t("garden.todayDescription")}
         />
-        {items.length === 0 && (
+        {frost && (
+          <Callout tone="warning" icon={Snowflake} title={t("garden.frostTitle")}>
+            {t("garden.frostText", { date: fmt(frost.date), min: Math.round(frost.min) })}
+          </Callout>
+        )}
+        {items.length === 0 && !frost && (
           <Typography.Text type="secondary">
             {t("garden.todayEmpty")}
           </Typography.Text>
