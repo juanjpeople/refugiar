@@ -9,6 +9,10 @@ Una sola agenda para la casa.
 - Participantes, color e ícono por evento.
 - **Cumpleaños** automáticos desde los perfiles de Familia.
 - **Feriados** del país y la región elegidos, sin pedir nada a internet.
+- **Huerta**: siembras, trasplantes y cosechas estimadas, de solo lectura. Salen de las fechas de cada siembra; tocar una abre la Huerta.
+- **Luna**: luna nueva, cuartos y llena, calculadas en el dispositivo (algoritmo de Meeus, error de minutos). Se muestra la fase, sin consejos de siembra por la luna: es una tradición sin respaldo comprobado.
+- **Clima**: mínima, máxima y lluvia por día, hasta 8 días, del pronóstico que guarda Inicio → Un vistazo afuera (MET Norway por el servidor de Refugiar, ciudad elegida, sin clave ni costo). Requiere el permiso "Consultar clima". Sin conexión se ve el último guardado.
+- **Mostrar** (arriba) prende o apaga Huerta, Luna y Clima. Es una preferencia de este dispositivo.
 - Modo **escolar**: clases semanales, tareas y recesos. La escuela y las materias de cada chico se cargan en [Escuela](escuela.md).
 - En la semana, **hoy** muestra una línea con la hora actual entre lo que ya pasó y lo que viene. Lo que ya pasó se ve más tenue.
 - Cada evento muestra el título en hasta dos líneas, el horario entero y quiénes participan.

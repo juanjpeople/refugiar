@@ -75,7 +75,7 @@ import {
 } from "../domain";
 import { useGarden } from "../hooks";
 import { neighbours, pairing, planner, relevantLotHistory, seedLife } from "../reference";
-import { addGardenRecord, advanceStage, recordTransplant, removeCare, setGardenHelper } from "../service";
+import { addGardenRecord, advanceStage, quickSow, recordTransplant, removeCare, setGardenHelper } from "../service";
 import { findCrop, type Crop } from "../crops";
 import { CalendarGuide } from "./CalendarGuide";
 import { CropFacts, CropSheet } from "./CropCard";
@@ -83,6 +83,7 @@ import { GardenToday } from "./GardenToday";
 import { GardenLibrary } from "./GardenLibrary";
 import { GardenReview } from "./GardenReview";
 import { PlantedOverview } from "./PlantedOverview";
+import { QuickSow } from "./QuickSow";
 import { RecordForm, type Editor } from "./RecordForm";
 
 type CareFilter = "all" | "water" | "apply" | "mow" | "pick" | "photo" | "other";
@@ -187,6 +188,7 @@ function GardenDashboard({ initialId }: { initialId: string }) {
   const camera = useRef<HTMLInputElement>(null);
   const [cameraFile, setCameraFile] = useState<File>();
   const [cropOpen, setCropOpen] = useState<Crop>();
+  const [sowing, setSowing] = useState<{ placeId?: string }>();
 
   function recordAction(key: Editor, onBed = false) {
     setBedEntry(onBed);
@@ -351,6 +353,11 @@ function GardenDashboard({ initialId }: { initialId: string }) {
 
   const garden = (
     <Flex vertical gap={token.margin}>
+      {manage && (
+        <Button type="primary" size="large" block icon={<Sprout />} onClick={() => setSowing({})}>
+          {t("garden.quick.title")}
+        </Button>
+      )}
       <GardenToday
         rows={rows}
         region={region}
@@ -370,9 +377,14 @@ function GardenDashboard({ initialId }: { initialId: string }) {
             description={t("garden.emptyDescription")}
             action={
               manage && (
-                <Button type="primary" size="large" icon={<Plus />} onClick={() => setEditor("bed")}>
-                  {t("garden.newBed")}
-                </Button>
+                <Flex vertical gap={token.marginXS} align="center">
+                  <Button type="primary" size="large" icon={<Sprout />} onClick={() => setSowing({})}>
+                    {t("garden.quick.title")}
+                  </Button>
+                  <Button icon={<Plus />} onClick={() => setEditor("bed")}>
+                    {t("garden.newBed")}
+                  </Button>
+                </Flex>
               )
             }
           />
@@ -431,8 +443,8 @@ function GardenDashboard({ initialId }: { initialId: string }) {
                     width: bed.width,
                     length: bed.length,
                     sun: bed.sun,
-                    soil: bed.soil,
                   }) +
+                  (bed.soil ? " · " + bed.soil : "") +
                   " · " +
                   t("garden.surfaceM2", {
                     m2: areaM2(bed).toLocaleString(locale, { maximumFractionDigits: 2 }),
@@ -505,8 +517,7 @@ function GardenDashboard({ initialId }: { initialId: string }) {
                         ],
                         onClick: ({ key }) => {
                           if (key === "newLot") {
-                            setBedEntry(false);
-                            setEditor("lot");
+                            setSowing({ placeId: bed.id });
                           } else {
                             recordAction(key as Editor, true);
                           }
@@ -524,10 +535,7 @@ function GardenDashboard({ initialId }: { initialId: string }) {
                   <Button
                     type="primary"
                     icon={<Plus />}
-                    onClick={() => {
-                      setBedEntry(false);
-                      setEditor("lot");
-                    }}
+                    onClick={() => setSowing({ placeId: bed.id })}
                   >
                     {t("garden.newLot")}
                   </Button>
@@ -550,11 +558,12 @@ function GardenDashboard({ initialId }: { initialId: string }) {
 
               {lots.length > 0 ? (
                 <>
+                  {lots.some((l) => l.stage !== "finished" && !l.loose) && (
                   <GardenMap
                     bounds={bed}
                     label={t("garden.lots")}
                     plots={lots
-                      .filter((l) => l.stage !== "finished")
+                      .filter((l) => l.stage !== "finished" && !l.loose)
                       .map((l) => ({
                         ...l,
                         name: l.species,
@@ -564,17 +573,31 @@ function GardenDashboard({ initialId }: { initialId: string }) {
                     selected={lot?.id}
                     onSelect={selectLot}
                   />
-                  <Select
-                    aria-label={t("garden.lot")}
-                    value={lot?.id}
-                    onChange={selectLot}
-                    options={lots.map((l) => ({
-                      value: l.id,
-                      label: [l.species, l.variety, fmtDate(l.date), t(`garden.${l.stage}`)]
-                        .filter(Boolean)
-                        .join(" · "),
-                    }))}
-                  />
+                  )}
+                  {lots.length <= 6 ? (
+                    <FilterChips
+                      label={t("garden.lot")}
+                      value={lot?.id ?? ""}
+                      onChange={selectLot}
+                      options={lots.map((l) => ({
+                        value: l.id,
+                        label: [l.species, fmtDate(l.date)].join(" · "),
+                        color: l.stage === "finished" ? undefined : ("green" as const),
+                      }))}
+                    />
+                  ) : (
+                    <Select
+                      aria-label={t("garden.lot")}
+                      value={lot?.id}
+                      onChange={selectLot}
+                      options={lots.map((l) => ({
+                        value: l.id,
+                        label: [l.species, l.variety, fmtDate(l.date), t(`garden.${l.stage}`)]
+                          .filter(Boolean)
+                          .join(" · "),
+                      }))}
+                    />
+                  )}
                 </>
               ) : (
                 !isLawn && <EmptyState icon={Sprout} title={t("garden.emptyLot")} />
@@ -591,7 +614,7 @@ function GardenDashboard({ initialId }: { initialId: string }) {
               icon={Sprout}
               color="green"
               title={[lot.species, lot.variety].filter(Boolean).join(" · ")}
-              description={t("garden.area", { w: lot.width, h: lot.length })}
+              description={lot.loose ? t("garden.loose") : t("garden.area", { w: lot.width, h: lot.length })}
               extra={
                 manage && (
                   <Button
@@ -682,7 +705,12 @@ function GardenDashboard({ initialId }: { initialId: string }) {
             {lots
               .filter(
                 (l) =>
-                  l.id !== lot.id && l.stage !== "finished" && lot.stage !== "finished" && neighbours(lot, l),
+                  l.id !== lot.id &&
+                  l.stage !== "finished" &&
+                  lot.stage !== "finished" &&
+                  !l.loose &&
+                  !lot.loose &&
+                  neighbours(lot, l),
               )
               .map((other) => {
                 const match = pairing(lot.species, other.species);
@@ -1152,6 +1180,24 @@ function GardenDashboard({ initialId }: { initialId: string }) {
               setBedEntry(false);
             }}
             save={save}
+          />
+        )}
+
+        {sowing && (
+          <QuickSow
+            rows={rows}
+            placeId={sowing.placeId}
+            close={() => setSowing(undefined)}
+            save={async (input) => {
+              await run(async () => {
+                const created = await quickSow(actor, input);
+                setTab("beds");
+                setBed(created.bedId);
+                setLot(created.lotId);
+                setLimit(20);
+                setSowing(undefined);
+              });
+            }}
           />
         )}
 

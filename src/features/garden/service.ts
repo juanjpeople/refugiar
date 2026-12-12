@@ -117,6 +117,7 @@ export async function addGardenRecord(actor: Actor | null, data: GardenData, fil
             (r) =>
               r.kind === "lot" &&
               r.stage !== "finished" &&
+              !r.loose &&
               (r.x + r.width > rect.width || r.y + r.length > rect.length),
           )
         )
@@ -126,12 +127,30 @@ export async function addGardenRecord(actor: Actor | null, data: GardenData, fil
       const rect = data;
       if (beds.some((b) => b.kind === "bed" && b.id !== id && overlaps(rect, b)))
         throw new ValidationError("garden.overlap");
+      if (editId) {
+        // Las siembras sin ubicar siguen ocupando todo el sector cuando cambian sus medidas.
+        const loose = await db.garden.where("parent").equals(id).toArray();
+        for (const r of loose)
+          if (r.kind === "lot" && r.loose && (r.width !== rect.width || r.length !== rect.length))
+            await db.garden.put({ ...r, x: 0, y: 0, width: rect.width, length: rect.length });
+      }
     }
     if (data.kind === "lot") {
       if (original?.kind === "lot") {
         // La ocupación física se conserva para que una corrección de la ficha no reescriba el rendimiento.
+        // La fecha de siembra se corrige siempre que no quede después de algo ya registrado.
+        const newDate = data.date;
+        if (newDate !== original.date) {
+          const later = await db.garden.where("parent").equals(original.id).toArray();
+          if (
+            !dateValid(newDate) ||
+            later.some((r) => (r.kind === "care" || r.kind === "stageChange") && r.date < newDate)
+          )
+            throw new ValidationError("garden.sowDateLater");
+        }
         data = {
           ...original,
+          date: newDate,
           species: data.species,
           variety: data.variety,
           group: data.group,
@@ -140,9 +159,15 @@ export async function addGardenRecord(actor: Actor | null, data: GardenData, fil
           propagation: data.propagation,
           plantCount: data.plantCount,
           notes: data.notes,
+          // Una siembra sin ubicar puede pasar al croquis desde la edición.
+          ...(original.loose && data.loose === false
+            ? { x: data.x, y: data.y, width: data.width, length: data.length, loose: undefined }
+            : {}),
         };
       }
       const bed = await db.garden.get(data.parent);
+      if (bed?.kind === "bed" && data.loose)
+        data = { ...data, loose: true, x: 0, y: 0, width: bed.width, length: bed.length };
       if (
         bed?.kind !== "bed" ||
         !data.species.trim() ||
@@ -164,6 +189,8 @@ export async function addGardenRecord(actor: Actor | null, data: GardenData, fil
           (s) =>
             s.kind === "lot" &&
             s.id !== id &&
+            !rect.loose &&
+            !s.loose &&
             (!s.finishedOn || s.finishedOn > rect.date) &&
             (!rect.finishedOn || rect.finishedOn > s.date) &&
             overlaps(s, rect),
@@ -384,4 +411,72 @@ export async function removeCare(actor: Actor | null, id: string) {
     }
     await db.garden.delete(id);
   });
+}
+
+/** Medidas aproximadas para un lugar creado al anotar una siembra; se corrigen cuando se quiera. */
+export const QUICK_PLACE_SIZE: Record<"pot" | "bed" | "orchard", { width: number; length: number }> = {
+  pot: { width: 40, length: 40 },
+  bed: { width: 100, length: 200 },
+  orchard: { width: 200, length: 300 },
+};
+
+export interface QuickSowInput {
+  species: string;
+  date: string;
+  placeId?: string;
+  newPlace?: { name: string; areaType: keyof typeof QUICK_PLACE_SIZE };
+  group: (typeof groups)[number];
+  days: number;
+  propagation?: (typeof propagations)[number];
+  plantCount?: number;
+  packet?: string;
+  used?: number;
+  notes?: string;
+}
+
+/**
+ * Anota una siembra en un paso: qué, cuándo y dónde. Si el lugar es nuevo lo crea con medidas
+ * aproximadas. La siembra queda sin ubicar en el croquis, así no choca con otras del mismo lugar.
+ */
+export async function quickSow(actor: Actor | null, input: QuickSowInput) {
+  if (!input.species.trim() || !dateValid(input.date) || (!input.placeId && !input.newPlace?.name.trim()))
+    invalid();
+  let parent = input.placeId;
+  if (!parent && input.newPlace) {
+    const size = QUICK_PLACE_SIZE[input.newPlace.areaType] ?? QUICK_PLACE_SIZE.bed;
+    const beds = await db.garden.where("kind").equals("bed").toArray();
+    const x = Math.max(0, ...beds.map((b) => (b.kind === "bed" ? b.x + b.width + 30 : 0)));
+    parent = await addGardenRecord(actor, {
+      kind: "bed",
+      name: input.newPlace.name.trim(),
+      areaType: input.newPlace.areaType,
+      sun: 6,
+      soil: "",
+      x,
+      y: 0,
+      ...size,
+    });
+  }
+  const seedling = input.propagation === "plug" || input.propagation === "cutting";
+  const lotId = await addGardenRecord(actor, {
+    kind: "lot",
+    parent: parent!,
+    species: input.species.trim(),
+    variety: "",
+    date: input.date,
+    days: input.days,
+    stage: seedling ? "seedling" : "seed",
+    group: input.group,
+    soil: "",
+    loose: true,
+    x: 0,
+    y: 0,
+    width: 1,
+    length: 1,
+    ...(input.propagation ? { propagation: input.propagation } : {}),
+    ...(input.plantCount ? { plantCount: input.plantCount } : {}),
+    ...(input.packet ? { packet: input.packet, used: input.used } : {}),
+    ...(input.notes?.trim() ? { notes: input.notes.trim() } : {}),
+  });
+  return { bedId: parent!, lotId };
 }

@@ -48,7 +48,7 @@ export function BriefPanel() {
       return response.json();
     };
     if (state.city && servicePermitted("weather") && (state.weather?.city !== state.city || Date.now() - state.weather.at >= 3600_000)) {
-      jobs.push(load("weather", state.city).then((value: unknown) => { const data = value as WeatherBrief; if (data.city !== state.city || ![data.at, data.temperature, data.min, data.max].every(Number.isFinite)) throw new Error("invalid-weather"); return data; }).then(data => { if (!signal.aborted && servicePermitted("weather")) state.saveWeather(data); }));
+      jobs.push(load("weather", state.city).then((value: unknown) => { const data = value as WeatherBrief; if (data.city !== state.city || ![data.at, data.temperature, data.min, data.max].every(Number.isFinite)) throw new Error("invalid-weather"); const days = Array.isArray(data.days) ? data.days.filter(day => typeof day?.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day.date) && [day.min, day.max, day.rain].every(Number.isFinite)).slice(0, 8) : undefined; return { ...data, days }; }).then(data => { if (!signal.aborted && servicePermitted("weather")) state.saveWeather(data); }));
     }
     for (const source of state.sources) if (servicePermitted("news") && (!state.news[source] || Date.now() - state.news[source].at >= 3600_000)) {
       jobs.push(load("news", source).then((value: unknown) => { const data = value as NewsBrief; if (data.source !== source || !Number.isFinite(data.at) || !Array.isArray(data.items)) throw new Error("invalid-news"); return data; }).then(data => { if (!signal.aborted && servicePermitted("news")) state.saveNews(data); }));
