@@ -167,17 +167,25 @@ async function importPrivate(plain: PrivateKeysPlain, encPublicKey: string, sign
   return { encPublicKey, signPublicKey, encPrivateKey, signPrivateKey };
 }
 
+/**
+ * Prefijos de las etiquetas de derivación. La app se llamó OpenDomus y, por 33 minutos, Refugio:
+ * los kits y los sobres hechos entonces usan esas etiquetas. Lo nuevo usa siempre el primero;
+ * los otros solo sirven para abrir lo viejo (y rehacerlo con el actual).
+ */
+export const LABEL_PREFIXES = ["refugiar", "opendomus", "refugio"] as const;
+export type LabelPrefix = (typeof LABEL_PREFIXES)[number];
+
 /** Clave AES a partir del código del kit de recuperación. */
-async function recoveryAesKey(recoveryCode: string) {
-  return aesKey(await hkdf(decodeRecoveryCode(recoveryCode), "refugiar/recovery/v1"));
+async function recoveryAesKey(recoveryCode: string, prefix: LabelPrefix = "refugiar") {
+  return aesKey(await hkdf(decodeRecoveryCode(recoveryCode), `${prefix}/recovery/v1`));
 }
 
 /**
  * Prueba de que se tiene el kit, para el servidor. Sale del mismo código que la clave del kit,
  * pero por otro camino (HKDF con otro uso): con la prueba no se puede obtener la clave.
  */
-export async function recoveryProof(recoveryCode: string): Promise<string> {
-  return toB64u(await hkdf(decodeRecoveryCode(recoveryCode), "refugiar/recovery-auth/v1"));
+export async function recoveryProof(recoveryCode: string, prefix: LabelPrefix = "refugiar"): Promise<string> {
+  return toB64u(await hkdf(decodeRecoveryCode(recoveryCode), `${prefix}/recovery-auth/v1`));
 }
 
 /** Un kit nuevo para las claves privadas (en claro, solo dentro de este módulo). */
@@ -269,8 +277,13 @@ export async function unlockIdentity(keys: { encPublicKey: string; signPublicKey
  * Abre la identidad con el kit de recuperación y la vuelve a cifrar con la clave de una contraseña
  * nueva. Además arma un kit nuevo: el usado deja de servir (pudo haber quedado a la vista).
  */
-export async function recoverIdentity(keys: { encPublicKey: string; signPublicKey: string; recoveryPrivateKeys: string }, recoveryCode: string, newEncKey: CryptoKey) {
-  const json = await openText(await recoveryAesKey(recoveryCode), keys.recoveryPrivateKeys, "identity/recovery");
+export async function recoverIdentity(
+  keys: { encPublicKey: string; signPublicKey: string; recoveryPrivateKeys: string },
+  recoveryCode: string,
+  newEncKey: CryptoKey,
+  prefix: LabelPrefix = "refugiar",
+) {
+  const json = await openText(await recoveryAesKey(recoveryCode, prefix), keys.recoveryPrivateKeys, "identity/recovery");
   const plain = JSON.parse(json) as PrivateKeysPlain;
   return {
     identity: await importPrivate(plain, keys.encPublicKey, keys.signPublicKey),
@@ -373,11 +386,11 @@ export function envelopeContext(householdId: string, scope: Scope, version: numb
   return `envelope/v1|${householdId}|${scope}|${version}|${recipientId}`;
 }
 
-async function envelopeKey(shared: ArrayBuffer, ephemeralPublic: Uint8Array, recipientPublic: Uint8Array) {
+async function envelopeKey(shared: ArrayBuffer, ephemeralPublic: Uint8Array, recipientPublic: Uint8Array, prefix: LabelPrefix = "refugiar") {
   const salt = new Uint8Array(ephemeralPublic.length + recipientPublic.length);
   salt.set(ephemeralPublic);
   salt.set(recipientPublic, ephemeralPublic.length);
-  return aesKey(await hkdf(new Uint8Array(shared), "refugiar/envelope/v1", salt));
+  return aesKey(await hkdf(new Uint8Array(shared), `${prefix}/envelope/v1`, salt));
 }
 
 /** Ensobra una clave de nivel para alguien (con su clave pública X25519). */
@@ -398,9 +411,17 @@ export async function openEnvelope(envelope: string, identity: Identity, context
   const ephemeralPublic = fromB64u(ephemeral);
   const peer = await subtle.importKey("raw", ephemeralPublic, { name: "X25519" }, false, []);
   const shared = await subtle.deriveBits({ name: "X25519", public: peer }, identity.encPrivateKey, 256);
-  const key = await envelopeKey(shared, ephemeralPublic, fromB64u(identity.encPublicKey));
-  const raw = await open(key, `${iv}.${ciphertext}`, context);
-  return { raw, key: await importScopeKey(raw) };
+  // Los sobres de antes del cambio de nombre usan otra etiqueta: se prueba la actual y después las viejas.
+  for (const [index, prefix] of LABEL_PREFIXES.entries()) {
+    const key = await envelopeKey(shared, ephemeralPublic, fromB64u(identity.encPublicKey), prefix);
+    try {
+      const raw = await open(key, `${iv}.${ciphertext}`, context);
+      return { raw, key: await importScopeKey(raw) };
+    } catch (error) {
+      if (index === LABEL_PREFIXES.length - 1) throw error;
+    }
+  }
+  throw new Error("bad-envelope");
 }
 
 // --- Invitaciones ---------------------------------------------------------------------------

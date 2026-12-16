@@ -115,6 +115,8 @@ ver un dato. Revisar Inicio y la búsqueda con los nombres que hayan funcionado 
 
 ## Historial
 
+✅ Hecho el 2026-12-16. Las cuentas de la época de OpenDomus vuelven a entrar. El cambio de nombre del 10/10 había cambiado las etiquetas de cifrado, así que un kit o una casa de antes ya no abrían. Ahora el kit viejo funciona en **Olvidé mi contraseña** y la casa vuelve a sincronizar. Detalle en [Nube](docs/features/nube.md).
+
 ✅ Hecho el 2026-12-07. [Huerta](docs/features/huerta.md) fácil de empezar. **Anotar siembra** pide solo qué, cuándo y dónde (una maceta alcanza) y crea el lugar si es nuevo, con medidas aproximadas. Lo demás es optativo y queda plegado. Una siembra ya no necesita lugar en el croquis, así se puede volver a sembrar la misma maceta a medida que germina. Las medidas, el sol y el sustrato de un lugar pasan a "Medidas y detalles (optativo)". La fecha de siembra se puede corregir. El [Calendario](docs/features/calendario.md) suma siembras, trasplantes y cosechas estimadas, fases de la luna calculadas sin Internet y el pronóstico por día (MET Norway, la misma fuente de Inicio). **Hoy en la huerta** avisa una posible helada. Falta la prueba del dueño en la UI.
 
 ✅ Hecho el 2026-12-05. Revisión de las [guías de Emergencias](docs/features/emergencias.md). Catorce fichas offline con búsqueda por síntomas y acceso directo a cada guía. Incluyen intoxicaciones, monóxido, ACV, convulsiones y RCP pediátrica, con criterios de actuación, maniobras diferenciadas por edad y fuentes de consulta. Pendiente de prueba del dueño en la UI.
