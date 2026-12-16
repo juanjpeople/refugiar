@@ -17,7 +17,7 @@ probable. Si ves que es falso, corregilo acá.
 - **Nube (optativa)**: Cloudflare Worker + D1 + Durable Objects (`server/`). Sincroniza cambios
   cifrados en el dispositivo (`src/lib/sync`). Las fotos van cifradas a Supabase (gratis).
   El servidor no puede leer los datos.
-- **Android**: Capacitor 8.6.2 con la interfaz adentro del APK (`android/`). Usa la misma nube.
+- **Android**: Capacitor 8.7.1 con la interfaz adentro del APK (`android/`). Usa la misma nube.
 - **Servidor de casa**: `npm run casa` corre la misma API en una PC o Raspberry, sin Cloudflare
   ([SERVIDOR_CASA.md](SERVIDOR_CASA.md)).
 - **ESP32**: prototipo de relevo cifrado en `firmware/esp32-relay`. No se probó en la placa.
