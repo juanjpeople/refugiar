@@ -3,6 +3,7 @@
 import { App, Col, Flex, Row, Typography, theme } from "antd";
 import { Ambulance, MessageSquareHeart, Siren } from "lucide-react";
 import { EmergencyAction, EmergencyIllustration, PlaceRadar, type EmergencyIllustrationKind } from "@/components/ui";
+import { GuidesPane } from "@/features/emergency/components/Panes";
 import { DemoBlock, DemoLabel } from "./DemoBlock";
 
 const distance = (meters: number) => meters < 1000 ? `${Math.round(meters / 10) * 10} m` : `${(Math.round(meters / 100) / 10).toLocaleString("es-AR")} km`;
@@ -15,7 +16,7 @@ export function EmergencyFlow() {
     <DemoBlock
       id="flujo-emergencias"
       title="Emergencias: EmergencyAction, PlaceRadar y EmergencyIllustration"
-      description="Para usar con nervios: un toque, área grande, texto grande y una sola acción. La principal (Estoy bien) va sólida y a todo el ancho; los números, de a dos por fila en el celular. PlaceRadar muestra lo guardado alrededor tuyo sin bajar mapas: distancia, rumbo y el norte arriba. EmergencyIllustration suma dibujos vectoriales estilo manual de seguridad a las guías rápidas, 100 % offline y con los tokens del tema."
+      description="Para usar con nervios: un toque, área grande, texto grande y una sola acción. La principal (Estoy bien) va sólida y a todo el ancho; los números, de a dos por fila en el celular. PlaceRadar muestra lo guardado alrededor tuyo sin bajar mapas: distancia, rumbo y el norte arriba. Las guías abren con la decisión inmediata y siguen con acciones según la situación."
       code={`<EmergencyAction solid icon={MessageSquareHeart} color="green" title="Estoy bien" detail="Les avisa a 2 personas" onClick={…} />
 <EmergencyAction icon={Ambulance} color="red" title="107" detail="Ambulancia" href="tel:107" />
 <PlaceRadar points={[{ id, label, color, distance, bearing }]} centerLabel="Vos" formatDistance={…} aria-label="…" />
@@ -45,6 +46,10 @@ export function EmergencyFlow() {
             ]}
           />
           <Typography.Paragraph type="secondary">Sin rutas: cada fila dice «1,2 km al noreste» y abre el mapa del celular.</Typography.Paragraph>
+        </div>
+        <div>
+          <DemoLabel>Guías de actuación</DemoLabel>
+          <GuidesPane />
         </div>
         <div>
           <DemoLabel>Dibujos explicativos de las guías rápidas (EmergencyIllustration)</DemoLabel>
