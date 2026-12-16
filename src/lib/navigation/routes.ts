@@ -53,6 +53,7 @@ export const APP_ROUTES: AppRoute[] = [
   { id: "pets", href: "/mascotas", labelKey: "nav.routes.pets", icon: Dog, permission: "calendar.view", section: "main" },
   // Sin permiso: los chicos también tienen que poder llamar y ver el plan.
   { id: "emergency", href: "/emergencias", labelKey: "nav.routes.emergency", icon: LifeBuoy, section: "main" },
+  { id: "emergencyGuide", href: "/emergencias/guia", labelKey: "emergency.sections.guide", icon: LifeBuoy, section: "main", parent: "emergency", hidden: true },
   { id: "emergencyPrint", href: "/emergencias/imprimir", labelKey: "emergency.print", icon: Printer, section: "main", parent: "emergency", hidden: true },
   { id: "compras", href: "/compras", labelKey: "nav.routes.compras", icon: ShoppingCart, permission: "shopping.view", section: "main", width: "wide" },
   { id: "recipes", href: "/recetas", labelKey: "nav.routes.recipes", icon: ChefHat, permission: "recipes.view", section: "main" },
