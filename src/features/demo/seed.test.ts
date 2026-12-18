@@ -10,6 +10,9 @@ import { parseMember } from '@/features/members/domain';
 import { parseRecipe } from '@/features/recipes/domain';
 import { parseEvent } from '@/features/calendar/domain';
 import { demoData, populateDemo } from './seed';
+import dayjs from 'dayjs';
+import { nextDue } from '@/features/garden/schedule';
+import type { GardenRow, Lot, Packet, Routine } from '@/features/garden/domain';
 
 test('la casa demo conserva relaciones válidas, perfiles y ejemplos locales', () => {
   const data=demoData();
@@ -86,10 +89,47 @@ test('cada visitante conserva su copia; abrirla de nuevo no repuebla ni pisa cam
     await a.table('inventory').update(item.id,{quantity:999});
     assert.notEqual((await b.table('inventory').get(item.id)).quantity,999);
     await a.transaction("rw", a.tables, populateDemo);
-    assert.equal(await a.table("inventory").count(),100);
+    // 100 cosas de la casa y 5 insumos de la huerta.
+    assert.equal(await a.table("inventory").count(),105);
     a.close();await a.open();
     assert.equal((await a.table('inventory').get(item.id)).quantity,999);
     const photo=await a.table('photos').toCollection().first();
     assert(photo.blob instanceof Blob && photo.blob.size>0);
   } finally {await a.delete();await b.delete();}
+});
+
+test('la huerta demo queda coherente y Hoy tiene qué hacer', async () => {
+  const house = new Dexie('DemoGarden');
+  declareSchema(house);
+  house.on('populate', populateDemo);
+  try {
+    await house.open();
+    const rows: GardenRow[] = await house.table('garden').toArray();
+    const ids = new Set(rows.map(row => row.id));
+    const lots = rows.filter((row): row is GardenRow<Lot> => row.kind === 'lot');
+    for (const row of rows) {
+      if ('parent' in row) assert(ids.has(row.parent), row.id);
+      if (row.kind === 'bed' && row.within) assert(ids.has(row.within), row.id);
+      if (row.kind === 'product' && row.inventoryId) assert(await house.table('inventory').get(row.inventoryId), row.id);
+      if (row.kind === 'care') {
+        const lot = lots.find(l => l.id === row.parent);
+        if (lot) assert(row.date >= lot.date, row.id);
+        if (row.photoId) {
+          const photo = await house.table('photos').get(row.photoId);
+          assert(photo?.blob instanceof Blob && photo.thumb instanceof Blob && photo.ownerId === row.id, row.id);
+        }
+      }
+    }
+    for (const packet of rows.filter((row): row is GardenRow<Packet> => row.kind === 'packet'))
+      assert(lots.filter(l => l.packet === packet.id).reduce((n, l) => n + (l.used ?? 0), 0) <= packet.count, packet.id);
+    const today = dayjs().format('YYYY-MM-DD');
+    const due = rows
+      .filter((row): row is GardenRow<Routine> => row.kind === 'routine')
+      .filter(routine => nextDue(routine, rows, today).inDays <= 0)
+      .map(routine => routine.task)
+      .sort();
+    assert.deepEqual(due, ['fertilize', 'mow', 'sow', 'water', 'water']);
+  } finally {
+    await house.delete();
+  }
 });

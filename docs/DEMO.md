@@ -11,6 +11,17 @@ Ambas casas incluyen 84 productos/herramientas/insumos, 8 recintos, 17 contenedo
 Hay stock normal, bajo y agotado; herramientas que no generan compras automáticas;
 contenedores anidados y códigos QR válidos. No son personas conectadas ni precios reales.
 
+La **Huerta** de ejemplo ([garden.ts](../src/features/demo/garden.ts)) trae un macetero con
+tres macetas en el balcón, un cajón de rabanitos con siembra continua (cuatro tandas), un
+cantero de tomates y lechugas, un almácigo con plantines repartidos a un macetón, césped y un
+limonero. Suma rutinas que tocan hoy, una atrasada y otras de los próximos días; ocho insumos,
+cinco con stock nuevo en la caja "Semillas y jardinería" y dos que ya estaban; un banco de
+semillas con un sobre viejo; cosechas, catas, una carencia en curso, dos preparados y ocho
+fotos. Las fechas se cuentan desde el día en que se crea la casa. Las fotos son ilustraciones
+dibujadas con código (`node scripts/demo-garden-photos.mjs` las vuelve a generar en
+`garden-photos.json`), no fotos reales. Luca tiene permiso de ayudante y figura con riegos y
+una foto. Las casas demo que ya existían las reciben con la versión local 21.
+
 Cada casa se guarda en una base local distinta: `RefugiarDB` (habitual),
 `RefugiarDemoDB` (demo), `RefugiarTestDB` (pruebas). La selección se conserva por
 pestaña y las sesiones, bloqueo, navegación y modo de datos tienen claves separadas.

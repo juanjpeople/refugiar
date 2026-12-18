@@ -6,6 +6,7 @@ import { demoSchool } from "./school";
 import { demoPet } from "./pets";
 import { demoEmergency } from "./emergency";
 import { demoMeals } from "./meals";
+import { demoGarden, GARDEN_BOX } from "./garden";
 import previousRecipes from "./recipes-previous.json" with { type: "json" };
 import type { Recipe } from "@/features/recipes/domain";
 
@@ -47,6 +48,28 @@ export async function populateDemo(tx: Transaction) {
   await addDemoPets(tx);
   await addDemoMeals(tx);
   await addDemoEmergency(tx);
+  await addDemoGarden(tx);
+}
+
+/**
+ * Huerta de ejemplo (lugares, plantas, rutinas, insumos con stock y bitácora con fotos). Solo suma
+ * lo que falta y no pisa lo que el visitante cambió. Sin la caja de jardinería, los insumos quedan
+ * sin stock en vez de apuntar a cosas que no existen.
+ */
+export async function addDemoGarden(tx: Transaction, now = Date.now()) {
+  const { garden, inventory, photos } = demoGarden(now);
+  const missing = async <T extends { id: string }>(name: string, rows: T[]) => {
+    const existing = new Set(await tx.table(name).toCollection().primaryKeys());
+    return rows.filter((row) => !existing.has(row.id));
+  };
+  const box = await tx.table("containers").get(GARDEN_BOX);
+  if (box) await tx.table("inventory").bulkAdd(await missing("inventory", inventory));
+  const stock = new Set(await tx.table("inventory").toCollection().primaryKeys());
+  const rows = garden.map((row) =>
+    row.kind === "product" && row.inventoryId && !stock.has(row.inventoryId) ? { ...row, inventoryId: undefined } : row,
+  );
+  await tx.table("garden").bulkAdd(await missing("garden", rows));
+  await tx.table("photos").bulkAdd(decodeDemoRows(await missing("photos", photos)));
 }
 
 /** Emergencias de ejemplo (contactos, fichas, plan, lugares, radio y llaves). Solo suma lo que falta. */
