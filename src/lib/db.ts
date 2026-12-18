@@ -267,6 +267,12 @@ export function declareSchema(target: Dexie, upTo = Infinity) {
     const { addDemoGarden } = await Dexie.waitFor(import("@/features/demo/seed"));
     await addDemoGarden(tx);
   });
+  // Fotos de cada maceta y planta de la huerta demo, y la portada del rincón del limonero.
+  if (upTo >= 22) target.version(22).stores({}).upgrade(async (tx) => {
+    if (!["RefugiarDemoDB", "RefugiarTestDB"].includes(target.name)) return;
+    const { addDemoGarden } = await Dexie.waitFor(import("@/features/demo/seed"));
+    await addDemoGarden(tx);
+  });
 }
 
 declareSchema(db);

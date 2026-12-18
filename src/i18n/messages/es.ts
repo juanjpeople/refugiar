@@ -8,6 +8,9 @@
 export const es = {
   due: {"late": {"one": "Atrasado 1 día", "other": "Atrasado {count} días"}, "today": "Hoy", "soon": {"one": "Mañana", "other": "En {count} días"}},
   garden: {
+    "useAsCover": "Usar de portada",
+    "isCover": "Portada",
+    "coverAlt": "Foto de {name}",
     "title": "Huerta y Jardín",
     "quick": {"whatMissing": "Escribí qué planta es.", "when": "¿Cuándo?", "today": "Hoy", "yesterday": "Ayer", "where": "¿Dónde?", "newPlace": "+ Lugar nuevo", "placeName": "Nombre del lugar", "more": "Más datos (optativo)", "daysHint": "Sale de la guía. Sirve para estimar la cosecha en el calendario."},
     "bedDetails": "Medidas y detalles (optativo)",
@@ -1302,6 +1305,7 @@ export const es = {
     showHidden: "Mostrar",
     emptyContainer: { title: "Todavía está vacío", text: "Cargá lo que tiene cantidad, anotá lo que guardás o sumá sus cajones y estantes." },
     yourPlaces: "Tus lugares",
+    openGarden: "Ver la huerta",
     inThisSpace: "Lo que hay acá",
     summary: "Qué hay acá",
     allGood: "Todo en orden por acá",

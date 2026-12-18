@@ -1,8 +1,9 @@
 "use client";
-import { App, Flex, theme } from "antd";
+import { App, Flex, Tag, theme } from "antd";
 import dayjs from "dayjs";
+import { Flower2, Sprout } from "lucide-react";
 import { useState } from "react";
-import { DueTag, GardenMap, SeasonBar } from "@/components/ui";
+import { DueTag, GardenMap, PhotoCover, SeasonBar } from "@/components/ui";
 import { GardenLibrary } from "@/features/garden/components/GardenLibrary";
 import { RoutineRows } from "@/features/garden/components/RoutineRows";
 import { GardenContext, type GardenUI } from "@/features/garden/components/shared";
@@ -148,6 +149,31 @@ export function GardenFlow() {
           <DueTag inDays={-2} />
           <DueTag inDays={0} />
           <DueTag inDays={3} />
+        </Flex>
+      </DemoBlock>
+      <DemoBlock
+        id="photo-cover"
+        title="PhotoCover"
+        description="Portada de la ficha de un lugar o una planta. La foto se funde con la página y el nombre y el estado van encima, con un halo para leerse sobre cualquier foto. Entra con un zoom suave y tocarla la abre completa. Sin foto, se llena con el color y el ícono, así ninguna ficha queda vacía. La foto es la elegida con Usar de portada o, si no, la última de la bitácora."
+        code={'<PhotoCover src={url} alt={t("garden.coverAlt", { name })} icon={Flower2} title={name} subtitle="Adentro de: Macetero del balcón" tags={<DueTag inDays={0} />} onOpen={abrir} />'}
+      >
+        <Flex vertical gap={token.margin}>
+          <PhotoCover
+            src="/demo-garden/macetero.webp"
+            alt={t("garden.coverAlt", { name: "Macetero del balcón" })}
+            icon={Flower2}
+            title="Macetero del balcón"
+            subtitle="3 macetas · albahaca, perejil y romero"
+            tags={<><DueTag inDays={0} /><Tag>Macetero</Tag></>}
+          />
+          <PhotoCover
+            alt={t("garden.coverAlt", { name: "Maceta de menta" })}
+            icon={Sprout}
+            color="cyan"
+            title="Maceta de menta"
+            subtitle="Sin fotos todavía"
+            tags={<DueTag inDays={2} />}
+          />
         </Flex>
       </DemoBlock>
       <DemoBlock

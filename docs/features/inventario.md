@@ -19,7 +19,7 @@ Qué hay en la casa y dónde está.
 - **Agregar varias**: en un lugar o un mueble, una leyenda por línea crea todas las cajas juntas y ofrece imprimir sus etiquetas.
 - Cada cosa puede llevar cantidad, mínimo, precios y fotos. Las **herramientas** van aparte y no se consumen.
 - **"Usé"** descuenta con deshacer. Lo que baja del mínimo aparece en "Para reponer".
-- Los **insumos de la [Huerta](huerta.md)** (fertilizantes, insecticidas, sustratos) guardan su stock acá, en la caja elegida. Cada aplicación en la huerta lo descuenta, convirtiendo gramos y kilos o ml y litros. Corregir o borrar la aplicación devuelve lo descontado. Las unidades suman **ml** para líquidos.
+- Los **insumos de la [Huerta](huerta.md)** (fertilizantes, insecticidas, sustratos) guardan su stock acá, en la caja elegida. Cada aplicación en la huerta lo descuenta, convirtiendo gramos y kilos o ml y litros. Corregir o borrar la aplicación devuelve lo descontado. Las unidades suman **ml** para líquidos. Un recinto de tipo jardín muestra **Ver la huerta**, que lleva a las plantas y sus rutinas.
 - Los agotados se ocultan por defecto; el menú **Vista** cambia entre plano, lista y tarjetas.
 - **Foto con punto**: en la ficha de una cosa, "Marcar dónde está en la foto" abre las fotos de su mueble (y de los que lo contienen). Se toca la foto donde está y queda un punto que late. Al moverla a otra caja, el punto se borra.
 - **Códigos de barras** (`/inventario/cargar?id=`): en una caja, "Escanear códigos" abre la cámara. Cada envase que pasa vibra y se suma a la lista; al final se revisan los nombres y se guarda todo junto. Si ese código ya estaba en esa caja, suma a su cantidad. El código también se ve y se corrige en la ficha (Datos).

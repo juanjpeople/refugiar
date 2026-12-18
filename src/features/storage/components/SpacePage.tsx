@@ -1,7 +1,7 @@
 "use client";
 
 import { Button, Dropdown, theme } from "antd";
-import { Boxes, Camera, CopyPlus, EllipsisVertical, Images, ListChecks, MapPinOff, Pencil, Plus, Printer, Trash2 } from "lucide-react";
+import { Boxes, Camera, CopyPlus, EllipsisVertical, Images, ListChecks, MapPinOff, Pencil, Plus, Printer, Sprout, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -68,6 +68,8 @@ export function SpacePage() {
           ].filter(Boolean).join(" · "),
           extra: (
             <>
+              {/* El recinto del jardín guarda las cosas; las plantas y sus rutinas viven en Huerta. */}
+              {space.kind === "garden" && <Link href="/huerta"><Button icon={<Sprout />}>{t("storage.openGarden")}</Button></Link>}
               <Link href={cameraHref({ space: space.id })}><Button icon={<Camera />}>{t("camera.openMode")}</Button></Link>
               {actions.onAddContainer && (
                 <Button type="primary" icon={<Plus />} onClick={() => actions.onAddContainer?.(space.id)}>
