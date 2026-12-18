@@ -426,7 +426,7 @@ function IngredientField({
       {linked && linkedItem ? <Select
         value={ingredient.unit}
         aria-label={t("inventory.form.unit")}
-        options={[...UNITS, "ml"].filter((unit) => convertQuantity(1, unit, linkedItem.unit) !== null).map((unit) => ({ value: unit, label: isUnit(unit) ? t(`inventory.units.${unit}`, { count: 2 }) : unit }))}
+        options={UNITS.filter((unit) => convertQuantity(1, unit, linkedItem.unit) !== null).map((unit) => ({ value: unit, label: isUnit(unit) ? t(`inventory.units.${unit}`, { count: 2 }) : unit }))}
         onChange={changeUnit}
         style={{ width: 120 }}
       /> : <AutoComplete

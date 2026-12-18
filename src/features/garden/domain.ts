@@ -1,6 +1,10 @@
 export const stages = ["seed", "germination", "seedling", "growth", "harvest", "finished"] as const;
 export type Stage = (typeof stages)[number];
-export const areaTypes = ["bed", "lawn", "pot", "orchard"] as const;
+/**
+ * Tipos de lugar. `planter` es un macetero o jardinera que puede tener macetas adentro; `tray`,
+ * una bandeja de almácigo o plantines. Un lugar puede estar dentro de otro (`within`).
+ */
+export const areaTypes = ["pot", "planter", "bed", "lawn", "orchard", "tray"] as const;
 export type AreaType = (typeof areaTypes)[number];
 export const groups = ["leaf", "root", "fruit", "legume", "herb", "lawn", "ornamental"] as const;
 export type CropGroup = (typeof groups)[number];
@@ -12,8 +16,12 @@ export const propagations = [
   "division",
   "bulb",
   "sod",
+  "grown",
 ] as const;
 export type Propagation = (typeof propagations)[number];
+/** De temporada: se siembra, se cosecha y termina. Permanente: aromáticas, frutales, ornamentales, césped. */
+export const lifecycles = ["seasonal", "perennial"] as const;
+export type Lifecycle = (typeof lifecycles)[number];
 export const actions = [
   "water",
   "mow",
@@ -25,8 +33,11 @@ export const actions = [
   "apply",
   "pick",
   "taste",
+  "move",
 ] as const;
 export type Action = (typeof actions)[number];
+/** Lo que se anota a mano desde una planta o un lugar (el trasplante tiene su propio formulario). */
+export const manualActions = actions.filter((a) => a !== "move");
 
 export interface Rectangle {
   x: number;
@@ -35,15 +46,20 @@ export interface Rectangle {
   length: number;
 }
 
+/** Un lugar: maceta, macetero, cantero, césped, tierra o almácigo. Ancho y largo en cm; 0 = sin medir. */
 export interface Bed extends Rectangle {
   kind: "bed";
   name: string;
+  /** Horas de sol al día; 0 = sin dato. */
   sun: number;
   soil: string;
   areaType?: AreaType;
   notes?: string;
+  /** Lugar que lo contiene: una maceta dentro de un macetero, un macetero en el balcón. */
+  within?: string;
 }
 
+/** Una planta o una siembra dentro de un lugar. */
 export interface Lot extends Rectangle {
   kind: "lot";
   parent: string;
@@ -51,9 +67,11 @@ export interface Lot extends Rectangle {
   variety: string;
   date: string;
   transplant?: string;
+  /** Días estimados desde la siembra hasta la cosecha; 0 en las permanentes. */
   days: number;
   stage: Stage;
   group: CropGroup;
+  lifecycle?: Lifecycle;
   propagation?: Propagation;
   plantCount?: number;
   notes?: string;
@@ -62,10 +80,14 @@ export interface Lot extends Rectangle {
   used?: number;
   finishedOn?: string;
   /**
-   * Siembra sin lugar en el croquis: ocupa todo el sector a efectos de superficie y no choca con
-   * otras siembras. Así se anota en segundos y se puede ubicar después.
+   * Sin parcela marcada: ocupa todo el lugar a efectos de superficie y no choca con otras
+   * siembras. Las plantas nuevas siempre quedan así.
    */
   loose?: boolean;
+  /** Siembra creada desde una rutina de siembra continua. */
+  routineId?: string;
+  /** Planta de la que salió al repartir plantines. */
+  from?: string;
 }
 
 export interface Care {
@@ -92,6 +114,16 @@ export interface Care {
   rate?: number;
   unit?: DoseUnit;
   basis?: number;
+  /** Cuánto se usó del insumo, en la unidad elegida al anotarlo. */
+  spent?: number;
+  spentUnit?: string;
+  /** Cosa de Inventario descontada y cuánto se descontó de verdad (en su unidad). */
+  stockItem?: string;
+  stockTaken?: number;
+  routineId?: string;
+  /** Trasplante: de qué lugar a qué lugar. */
+  fromPlace?: string;
+  toPlace?: string;
 }
 
 export interface Packet {
@@ -109,16 +141,31 @@ export interface Packet {
 
 export const doseUnits = ["ml/L", "g/L", "g/m²", "ml/m²"] as const;
 export type DoseUnit = (typeof doseUnits)[number];
+export const supplyCategories = [
+  "fertilizer",
+  "insecticide",
+  "fungicide",
+  "herbicide",
+  "substrate",
+  "amendment",
+  "other",
+] as const;
+export type SupplyCategory = (typeof supplyCategories)[number];
+/** Categorías que cuentan como "tratar" (plagas y enfermedades) y no como "fertilizar". */
+export const treatmentCategories: readonly SupplyCategory[] = ["insecticide", "fungicide", "herbicide"];
+
+/** Un insumo de la huerta. El stock vive en Inventario (`inventoryId`); la dosis es optativa. */
 export interface Product {
   kind: "product";
   name: string;
+  category?: SupplyCategory;
   brand?: string;
-  crop: string;
-  rate: number;
-  unit: DoseUnit;
-  waitDays: number;
+  crop?: string;
+  rate?: number;
+  unit?: DoseUnit;
+  waitDays?: number;
   article?: string;
-  instructions: string;
+  instructions?: string;
   inventoryId?: string;
   articleIds?: string[];
 }
@@ -145,6 +192,37 @@ export interface Preparation {
   inspectOn: string;
   status: "started" | "curing" | "ready" | "usedUp";
 }
+
+export const tasks = ["water", "fertilize", "mow", "treat", "prune", "sow", "other"] as const;
+export type Task = (typeof tasks)[number];
+
+/**
+ * Algo que se repite cada tantos días en un lugar o una planta: regar, fertilizar, cortar el
+ * pasto o sembrar otra tanda (siembra continua). Con `months`, solo en esos meses.
+ */
+export interface Routine {
+  kind: "routine";
+  parent: string;
+  task: Task;
+  /** Nombre propio para `other` ("Rotar las macetas"). */
+  label?: string;
+  every: number;
+  months?: number[];
+  productId?: string;
+  /** Cantidad por vez, para descontar del stock sin volver a preguntar. */
+  amount?: number;
+  amountUnit?: string;
+  /** Siembra continua: qué se siembra, de qué sobre y cuántas semillas por tanda. */
+  species?: string;
+  packet?: string;
+  seeds?: number;
+  /** Última vez antes de anotarlo en la app. */
+  since?: string;
+  /** Pospuesta hasta esta fecha. */
+  snoozed?: string;
+  notes?: string;
+}
+
 export const regions = ["AMBA / Pampa húmeda", "Cuyo", "Patagonia", "NOA", "NEA"];
 export interface SowingWindow {
   kind: "window";
@@ -168,12 +246,25 @@ export type GardenData =
   | Lot
   | Care
   | Packet
+  | Routine
   | { kind: "settings"; region: string };
 export type GardenRow<D extends GardenData = GardenData> = D & {
   id: string;
   createdBy: string;
   createdAt: number;
 };
+
+/** Los datos de una fila sin id ni autoría, para volver a guardarla corregida. */
+export function rowData<D extends GardenData>(row: GardenRow<D>): D {
+  return without(row, "id", "createdAt", "createdBy") as unknown as D;
+}
+
+/** Copia sin esas claves (para no arrastrar datos que no corresponden). */
+export function without<T extends object, K extends keyof T>(value: T, ...keys: K[]): Omit<T, K> {
+  const copy = { ...value };
+  for (const key of keys) delete copy[key];
+  return copy;
+}
 
 export function overlaps(a: Rectangle, b: Rectangle) {
   return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.length && b.y < a.y + a.length;
@@ -195,8 +286,18 @@ export function harvestDate(date: string, days: number) {
   return end.toISOString().slice(0, 10);
 }
 
+export function isPerennial(lot: Pick<Lot, "lifecycle">) {
+  return lot.lifecycle === "perennial";
+}
+
+/** Cosecha estimada de una siembra de temporada; las permanentes no tienen. */
+export function expectedHarvest(lot: Pick<Lot, "lifecycle" | "date" | "days">) {
+  return isPerennial(lot) || !(lot.days > 0) ? undefined : harvestDate(lot.date, lot.days);
+}
+
+/** Superficie en m²; 0 si el lugar no tiene medidas. */
 export function areaM2(rect: Pick<Rectangle, "width" | "length">): number {
-  return (rect.width * rect.length) / 10000;
+  return rect.width > 0 && rect.length > 0 ? (rect.width * rect.length) / 10000 : 0;
 }
 
 export function formatReadableDose(rate: number, basis: number, unit: DoseUnit, locale: string): string {
@@ -207,4 +308,17 @@ export function formatReadableDose(rate: number, basis: number, unit: DoseUnit, 
   const scaled = (total / 1000).toLocaleString(locale, { maximumFractionDigits: 2 });
   const scaledUnit = base === "g" ? "kg" : "L";
   return `${formatted} (${scaled} ${scaledUnit})`;
+}
+
+/** Lugares que contienen a `id`, del más cercano al más lejano (corta ciclos). */
+export function ancestors(rows: GardenRow[], id: string): GardenRow<Bed>[] {
+  const out: GardenRow<Bed>[] = [];
+  let current = rows.find((r) => r.id === id);
+  while (current?.kind === "bed" && current.within && out.length < 10) {
+    const parent = rows.find((r): r is GardenRow<Bed> => r.kind === "bed" && r.id === (current as Bed).within);
+    if (!parent || out.some((p) => p.id === parent.id) || parent.id === id) break;
+    out.push(parent);
+    current = parent;
+  }
+  return out;
 }

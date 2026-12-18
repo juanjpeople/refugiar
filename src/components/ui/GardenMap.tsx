@@ -10,7 +10,7 @@ export interface GardenPlot {
   y: number;
   width: number;
   length: number;
-  areaType?: "bed" | "lawn" | "pot" | "orchard";
+  areaType?: "bed" | "lawn" | "pot" | "planter" | "orchard" | "tray";
   subtitle?: string;
 }
 

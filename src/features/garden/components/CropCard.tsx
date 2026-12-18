@@ -1,11 +1,12 @@
 "use client";
 
-import { Flex, Modal, Tag, Typography, theme } from "antd";
+import { Button, Flex, Modal, Tag, Typography, theme } from "antd";
+import { Repeat, Sprout } from "lucide-react";
 import { SeasonBar, type SeasonSegment } from "@/components/ui";
 import { useI18n } from "@/i18n";
 import type { Locale } from "@/i18n/config";
 import type { Translator } from "@/i18n/translate";
-import { cropName, cropWindows, type Crop, type Windows } from "../crops";
+import { cropName, cropWindows, successionDays, type Crop, type Windows } from "../crops";
 import { planner } from "../reference";
 
 export function seasonSegments(
@@ -146,24 +147,43 @@ export function CropFacts({
   );
 }
 
+/**
+ * Ficha completa de un cultivo. Con `onSow`, suma "Sembrar" y, si la guía sugiere tandas,
+ * "Siembra continua".
+ */
 export function CropSheet({
   crop,
   region,
   close,
+  onSow,
 }: {
   crop?: Crop;
   region: string;
   close: () => void;
+  onSow?: (crop: Crop, continuous: boolean) => void;
 }) {
-  const { locale } = useI18n();
+  const { t, locale } = useI18n();
+  const { token } = theme.useToken();
+  const name = crop?.name[locale as Locale] ?? "";
   return (
-    <Modal
-      open={Boolean(crop)}
-      title={crop?.name[locale as Locale]}
-      footer={null}
-      onCancel={close}
-    >
-      {crop && <CropFacts crop={crop} region={region} />}
+    <Modal open={Boolean(crop)} title={name} footer={null} onCancel={close}>
+      {crop && (
+        <Flex vertical gap={token.margin}>
+          <CropFacts crop={crop} region={region} />
+          {onSow && (
+            <Flex wrap gap={token.marginXS}>
+              <Button type="primary" icon={<Sprout />} onClick={() => onSow(crop, false)}>
+                {t("garden.sowCrop", { crop: name })}
+              </Button>
+              {successionDays(crop) && (
+                <Button icon={<Repeat />} onClick={() => onSow(crop, true)}>
+                  {t("garden.sowContinuous")}
+                </Button>
+              )}
+            </Flex>
+          )}
+        </Flex>
+      )}
     </Modal>
   );
 }
