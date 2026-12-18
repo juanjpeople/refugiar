@@ -3,6 +3,9 @@ import type { Messages } from "./es";
 export const en: Messages = {
   due: {"late": {"one": "1 day late", "other": "{count} days late"}, "today": "Today", "soon": {"one": "Tomorrow", "other": "In {count} days"}},
   garden: {
+    "useAsCover": "Use as cover",
+    "isCover": "Cover",
+    "coverAlt": "Photo of {name}",
     "title": "Garden",
     "quick": {"whatMissing": "Type what plant it is.", "when": "When?", "today": "Today", "yesterday": "Yesterday", "where": "Where?", "newPlace": "+ New place", "placeName": "Place name", "more": "More details (optional)", "daysHint": "Taken from the guide. Used to estimate the harvest in the calendar."},
     "bedDetails": "Measurements and details (optional)",
@@ -1297,6 +1300,7 @@ export const en: Messages = {
     showHidden: "Show",
     emptyContainer: { title: "Still empty", text: "Add what has a quantity, note what you store, or add its drawers and shelves." },
     yourPlaces: "Your places",
+    openGarden: "Open the garden",
     inThisSpace: "In this place",
     summary: "What's in here",
     allGood: "All good",

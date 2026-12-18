@@ -57,6 +57,8 @@ export interface Bed extends Rectangle {
   notes?: string;
   /** Lugar que lo contiene: una maceta dentro de un macetero, un macetero en el balcón. */
   within?: string;
+  /** Foto de portada (id de una foto de su bitácora). Sin elegir, se usa la última. */
+  cover?: string;
 }
 
 /** Una planta o una siembra dentro de un lugar. */
@@ -88,6 +90,8 @@ export interface Lot extends Rectangle {
   routineId?: string;
   /** Planta de la que salió al repartir plantines. */
   from?: string;
+  /** Foto de portada (id de una foto de su bitácora). Sin elegir, se usa la última. */
+  cover?: string;
 }
 
 export interface Care {
@@ -321,4 +325,27 @@ export function ancestors(rows: GardenRow[], id: string): GardenRow<Bed>[] {
     current = parent;
   }
   return out;
+}
+
+/**
+ * Foto de portada de un lugar o una planta: la elegida o la última de su bitácora. Una planta sin
+ * fotos usa la de su lugar. Un lugar sin fotos usa la de sus plantas o la de lo que tiene adentro.
+ */
+export function coverEntry(rows: GardenRow[], id: string): GardenRow<Care> | undefined {
+  const photos = rows
+    .filter((r): r is GardenRow<Care> => r.kind === "care" && r.action === "photo" && !!r.photoId)
+    .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+  const latest = (parents: Set<string>) => photos.find((p) => parents.has(p.parent));
+  const own = (row: GardenRow<Bed> | GardenRow<Lot>) =>
+    (row.cover ? photos.find((p) => p.photoId === row.cover) : undefined) ?? latest(new Set([row.id]));
+  const row = rows.find((r) => r.id === id);
+  if (row?.kind === "lot") {
+    const place = rows.find((r): r is GardenRow<Bed> => r.kind === "bed" && r.id === row.parent);
+    return own(row) ?? (place ? own(place) : undefined);
+  }
+  if (row?.kind !== "bed") return undefined;
+  const plantsOf = (ids: Set<string>) =>
+    new Set(rows.filter((r) => r.kind === "lot" && ids.has(r.parent) && r.stage !== "finished").map((r) => r.id));
+  const inner = new Set(rows.filter((r) => r.kind === "bed" && r.within === row.id).map((r) => r.id));
+  return own(row) ?? latest(plantsOf(new Set([row.id]))) ?? latest(inner) ?? latest(plantsOf(inner));
 }

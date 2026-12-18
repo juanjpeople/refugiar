@@ -545,6 +545,189 @@ function compostScene() {
   return svg(body, sky("#a7d8f5", "#eef8ff"));
 }
 
+/** Fondo de balcón para las macetas de cerca: verde desenfocado, baranda y piso. */
+function balconyBackdrop(r) {
+  let bars = "";
+  for (let x = 10; x < W; x += 58) bars += `<rect x="${x}" y="150" width="9" height="330" fill="#3a3f44" opacity="0.55" filter="url(#soft)"/>`;
+  return `
+    <rect width="${W}" height="${H}" fill="url(#sky)"/>
+    ${treeLine(r, 210, ["#7fb069", "#6aa05a", "#8fc07a", "#5e9150"], 18)}
+    ${treeLine(r, 330, ["#6d9f5c", "#7fb069", "#5a8d4c"], 12)}
+    ${bars}
+    <rect x="0" y="140" width="${W}" height="18" rx="4" fill="#2f3438" opacity="0.7" filter="url(#soft)"/>
+    <rect x="0" y="560" width="${W}" height="${H - 560}" fill="#c47b55"/>
+    ${Array.from({ length: 9 }, (_, i) => `<path d="M${i * 130 - 120} ${H} L${i * 110 - 20} 560" stroke="#a9623f" stroke-width="3"/>`).join("")}
+    <path d="M0 640 L${W} 640" stroke="#a9623f" stroke-width="3"/>`;
+}
+
+/** Maceta de barro grande, de frente. `top` es el borde de arriba. */
+function bigPot(cx, top, w = 330, h = 250) {
+  return `<ellipse cx="${cx}" cy="${top + h + 8}" rx="${w * 0.42}" ry="18" fill="#000" opacity="0.22" filter="url(#blur)"/>
+    <g filter="url(#shadow)">
+      <path d="M${cx - w / 2 + 10} ${top + 30} L${cx + w / 2 - 10} ${top + 30} L${cx + w / 2 - 50} ${top + h} L${cx - w / 2 + 50} ${top + h} Z" fill="url(#terracotta)"/>
+      <rect x="${cx - w / 2}" y="${top}" width="${w}" height="44" rx="8" fill="#c96a40"/>
+      <rect x="${cx - w / 2}" y="${top}" width="${w}" height="12" rx="6" fill="#e08a5e"/>
+      <path d="M${cx - w / 2 + 40} ${top + 70} L${cx - w / 2 + 70} ${top + h - 10}" stroke="#fff" stroke-opacity="0.12" stroke-width="18"/>
+    </g>`;
+}
+
+/* 9. Maceta de albahaca, de cerca. */
+function basilScene() {
+  const r = rng(91);
+  let plant = "";
+  for (let i = 0; i < 9; i++) {
+    const a = -70 + i * 17.5;
+    const rad = (a * Math.PI) / 180;
+    plant += `<path d="M480 392 Q ${f(480 + Math.sin(rad) * 80)} ${f(392 - 130)} ${f(480 + Math.sin(rad) * 170)} ${f(392 - Math.cos(rad) * 240)}" stroke="#4d8f2e" stroke-width="6" fill="none"/>`;
+  }
+  for (let i = 0; i < 170; i++) {
+    const a = between(r, -85, 85);
+    const reach = between(r, 30, 260);
+    const rad = (a * Math.PI) / 180;
+    const x = 480 + Math.sin(rad) * reach * 0.8;
+    const y = 390 - Math.cos(rad) * reach * 0.95;
+    plant += leaf(x, y, between(r, 50, 72), between(r, 24, 32), a + between(r, -40, 40), pick(r, ["#3f9b3a", "#4eae45", "#5fbf52", "#378a33", "#69c95a"]), "rgba(255,255,255,0.45)");
+  }
+  for (const [x, y] of [[420, 120], [560, 140]]) {
+    plant += `<path d="M${x} ${y + 70} L${x} ${y}" stroke="#4d8f2e" stroke-width="5"/>`;
+    for (let k = 0; k < 6; k++) plant += `<ellipse cx="${x + (k % 2 ? 9 : -9)}" cy="${y + k * 11}" rx="7" ry="4.5" fill="#f2f0e6"/>`;
+  }
+  const body = `${balconyBackdrop(r)}${plant}${bigPot(480, 380)}
+    <g transform="translate(630 440) rotate(10)"><rect x="-5" y="0" width="10" height="70" fill="#e9e2d0"/><rect x="-36" y="-34" width="72" height="38" rx="5" fill="#fbf8ef"/><path d="M-24 -20 h48 M-24 -8 h30" stroke="#5a9a3a" stroke-width="4"/></g>
+    <rect width="${W}" height="${H}" fill="url(#sun)"/>`;
+  return svg(body, sky("#8fcdf0", "#eaf7ff"));
+}
+
+/* 10. Maceta de perejil, de cerca. */
+function parsleyScene() {
+  const r = rng(97);
+  let plant = "";
+  for (let i = 0; i < 46; i++) {
+    const a = between(r, -62, 62);
+    const len = between(r, 150, 290);
+    const rad = (a * Math.PI) / 180;
+    const ex = 480 + Math.sin(rad) * len;
+    const ey = 392 - Math.cos(rad) * len;
+    plant += `<path d="M${f(480 + between(r, -30, 30))} 395 Q ${f(480 + Math.sin(rad) * len * 0.4)} ${f(392 - len * 0.6)} ${f(ex)} ${f(ey)}" stroke="#4d8f2e" stroke-width="3.4" fill="none"/>`;
+    for (let k = 0; k < 4; k++) {
+      const lx = ex + between(r, -22, 22);
+      const ly = ey + between(r, -18, 14);
+      for (let j = 0; j < 3; j++)
+        plant += leaf(lx, ly, between(r, 24, 36), between(r, 12, 16), j * 55 - 55 + a, pick(r, ["#246b24", "#2f7f2c", "#3a8f34", "#2a7528"]));
+    }
+  }
+  const body = `${balconyBackdrop(r)}${plant}${bigPot(480, 380)}
+    <rect width="${W}" height="${H}" fill="url(#sun)"/>`;
+  return svg(body, sky("#93cff0", "#edf8ff"));
+}
+
+/* 11. Maceta del romero, florecido. */
+function rosemaryScene() {
+  const r = rng(103);
+  let plant = "";
+  for (let i = 0; i < 15; i++) {
+    const bx = 480 + between(r, -90, 90);
+    const top = between(r, 60, 200);
+    const lean = between(r, -110, 110);
+    plant += `<path d="M${f(bx)} 395 Q ${f(bx + lean * 0.3)} ${f((395 + top) / 2)} ${f(bx + lean)} ${f(top)}" stroke="#6b5a3a" stroke-width="4.5" fill="none"/>`;
+    for (let k = 0; k < 40; k++) {
+      const tt = k / 40;
+      const sx = bx + lean * tt * tt;
+      const sy = 395 - (395 - top) * tt;
+      const side = k % 2 ? 1 : -1;
+      plant += `<path d="M${f(sx)} ${f(sy)} l ${f(side * between(r, 16, 26))} ${f(-between(r, 5, 12))}" stroke="${pick(r, ["#4f6b4a", "#5d7a56", "#41593d", "#6a8763"])}" stroke-width="4" stroke-linecap="round"/>`;
+      if (r() < 0.09) plant += `<circle cx="${f(sx + side * 12)}" cy="${f(sy - 8)}" r="5" fill="${pick(r, ["#a9b8f0", "#8fa3ea", "#c3cdf5"])}"/>`;
+    }
+  }
+  const bee = `<g transform="translate(640 150) rotate(-15)"><ellipse rx="16" ry="11" fill="#f2c230"/><path d="M-6 -10 v20 M4 -10 v20" stroke="#2b2b2b" stroke-width="5"/><ellipse cx="-4" cy="-14" rx="11" ry="7" fill="#fff" opacity="0.75"/><ellipse cx="8" cy="-13" rx="9" ry="6" fill="#fff" opacity="0.65"/></g>`;
+  const body = `${balconyBackdrop(r)}${plant}${bee}${bigPot(480, 380)}
+    <rect width="${W}" height="${H}" fill="url(#sun)"/>`;
+  return svg(body, sky("#8cc9ee", "#eaf6ff"));
+}
+
+/* 12. Macetón del patio con tres plantines de cherry y sus tutores. */
+function cherryPotScene() {
+  const r = rng(109);
+  let tiles = "";
+  for (let y = 420; y < H; y += 80)
+    for (let x = -40 + ((y / 80) % 2) * 40; x < W; x += 120)
+      tiles += `<rect x="${x}" y="${y}" width="116" height="76" rx="4" fill="${pick(r, ["#d9cbb3", "#d2c3a8", "#e0d3bc"])}"/>`;
+  let plants = "";
+  for (const cx of [390, 480, 570]) {
+    const h = between(r, 170, 220);
+    plants += `<rect x="${cx + 18}" y="${380 - h - 60}" width="8" height="${h + 80}" rx="3" fill="#d9c08a"/>`;
+    plants += `<path d="M${cx} 400 Q ${cx - 10} ${f(400 - h / 2)} ${cx + 4} ${f(400 - h)}" stroke="#4d8a2e" stroke-width="6" fill="none"/>`;
+    plants += `<path d="M${cx + 24} ${f(400 - h * 0.6)} q -12 6 -22 0" stroke="#e8e1c8" stroke-width="3" fill="none"/>`;
+    for (let k = 0; k < 16; k++)
+      plants += leaf(cx + between(r, -50, 50), between(r, 400 - h, 390), between(r, 34, 50), between(r, 13, 18), between(r, -110, 110), pick(r, ["#3d8a33", "#4b9a3e", "#58a748", "#2f7428"]));
+    plants += `<circle cx="${cx + between(r, -10, 10)}" cy="${f(400 - h + 10)}" r="5" fill="#f5d424"/>`;
+  }
+  const body = `
+    <rect width="${W}" height="${H}" fill="#efe6d6"/>
+    <rect x="0" y="0" width="${W}" height="420" fill="#e7d8bf"/>
+    ${Array.from({ length: 8 }, (_, i) => `<rect x="0" y="${i * 52}" width="${W}" height="50" fill="${i % 2 ? "#e2d2b6" : "#eadcc4"}"/>`).join("")}
+    <rect x="0" y="410" width="${W}" height="14" fill="#c9b493"/>
+    ${tiles}
+    ${plants}
+    ${bigPot(480, 390, 400, 280)}
+    <ellipse cx="780" cy="640" rx="60" ry="18" fill="#000" opacity="0.15" filter="url(#blur)"/>
+    <g transform="translate(780 560)" filter="url(#shadow)"><path d="M-50 0 h100 l -10 80 h-80 Z" fill="#7aa35a"/><rect x="-56" y="-10" width="112" height="16" rx="5" fill="#8db86a"/><path d="M50 10 q 60 -20 70 -70" stroke="#7aa35a" stroke-width="10" fill="none" stroke-linecap="round"/></g>
+    <rect width="${W}" height="${H}" fill="url(#sun)"/>`;
+  return svg(body);
+}
+
+/* 13. Lechugas mantecosas en el cantero, de cerca. */
+function lettuceScene() {
+  const r = rng(113);
+  let heads = "";
+  const spots = [[200, 330, 1.1], [480, 300, 1.2], [760, 340, 1.1], [330, 540, 1.3], [640, 560, 1.35]];
+  for (const [cx, cy, s] of spots) {
+    let head = "";
+    for (let k = 0; k < 26; k++) {
+      const a = between(r, 0, Math.PI * 2);
+      const d = between(r, 20, 95) * s;
+      head += `<ellipse cx="${f(cx + Math.cos(a) * d)}" cy="${f(cy + Math.sin(a) * d * 0.7)}" rx="${f(between(r, 40, 62) * s)}" ry="${f(between(r, 28, 40) * s)}" transform="rotate(${f((a * 180) / Math.PI)} ${f(cx + Math.cos(a) * d)} ${f(cy + Math.sin(a) * d * 0.7)})" fill="${pick(r, ["#a6d66a", "#93c95a", "#b9e07c", "#80b94b"])}" stroke="#6f9f3c" stroke-width="2"/>`;
+    }
+    for (let k = 0; k < 9; k++) {
+      const a = between(r, 0, Math.PI * 2);
+      head += `<ellipse cx="${f(cx + Math.cos(a) * 18 * s)}" cy="${f(cy + Math.sin(a) * 14 * s)}" rx="${f(30 * s)}" ry="${f(22 * s)}" fill="${pick(r, ["#d6efa0", "#c8e78c", "#e1f4b4"])}" stroke="#9cc664" stroke-width="1.5"/>`;
+    }
+    heads += `<g filter="url(#shadow)">${head}</g>`;
+  }
+  const drops = Array.from({ length: 26 }, () => `<circle cx="${f(between(r, 80, 880))}" cy="${f(between(r, 220, 660))}" r="${f(between(r, 2.5, 5))}" fill="#fff" opacity="0.7"/>`).join("");
+  const body = `
+    <rect width="${W}" height="${H}" fill="url(#soil)"/>
+    ${soilSpecks(r, 0, 0, W, H, 900, ["#6b4a33", "#2e1c10", "#7a5a40", "#8a6a4c"])}
+    ${grassBlades(r, 0, 0, W, 120, 260, ["#5fae3f", "#4f9a33"])}
+    ${heads}
+    ${drops}
+    <rect width="${W}" height="${H}" fill="url(#sun)"/>`;
+  return svg(body);
+}
+
+/* 14. Plantines de morrón en vasitos, listos para trasplantar. */
+function pepperScene() {
+  const r = rng(127);
+  let cups = "";
+  const spots = [[220, 470], [400, 450], [580, 470], [760, 450], [310, 610], [490, 600], [670, 610]];
+  for (const [cx, cy] of spots) {
+    let plant = `<path d="M${cx} ${cy - 40} Q ${cx - 6} ${cy - 110} ${cx + 4} ${cy - 160}" stroke="#4d8a2e" stroke-width="5" fill="none"/>`;
+    for (let k = 0; k < 9; k++)
+      plant += leaf(cx + between(r, -8, 8), cy - between(r, 70, 160), between(r, 44, 66), between(r, 16, 22), (k % 2 ? 1 : -1) * between(r, 30, 80), pick(r, ["#2f7a2a", "#3b8a33", "#2a6d25", "#46953c"]), "rgba(255,255,255,0.3)");
+    cups += `${plant}<g filter="url(#shadow)"><path d="M${cx - 48} ${cy - 50} L${cx + 48} ${cy - 50} L${cx + 38} ${cy + 40} L${cx - 38} ${cy + 40} Z" fill="#f4f1ea"/><ellipse cx="${cx}" cy="${cy - 50}" rx="48" ry="10" fill="url(#soil)"/><path d="M${cx - 44} ${cy - 20} L${cx + 44} ${cy - 20}" stroke="#e1dccf" stroke-width="3"/></g>`;
+  }
+  const body = `
+    <rect width="${W}" height="${H}" fill="#e9dcc6"/>
+    <rect x="0" y="0" width="${W}" height="220" fill="#cfe6f5"/>
+    <path d="M${W / 2} 0 V220 M0 110 H${W}" stroke="#ffffff" stroke-width="12"/>
+    <rect x="0" y="210" width="${W}" height="${H - 210}" fill="#d8c3a0"/>
+    ${woodPlanks(r, 0, 220, W, H - 220, 5, "#d1b48a")}
+    ${cups}
+    <g transform="translate(860 560) rotate(-10)" filter="url(#shadow)"><rect x="-6" y="-80" width="12" height="90" fill="#e5dcc4"/><rect x="-40" y="-122" width="80" height="46" rx="6" fill="#fbf8ef"/><path d="M-28 -104 h56 M-28 -92 h34" stroke="#d9534f" stroke-width="4"/></g>
+    <path d="M0 0 L${W} ${H}" stroke="#fff6d8" stroke-opacity="0.18" stroke-width="180"/>`;
+  return svg(body);
+}
+
 const scenes = {
   planter: planterScene,
   radishBox: radishBoxScene,
@@ -554,6 +737,12 @@ const scenes = {
   lawn: lawnScene,
   lemonTree: lemonTreeScene,
   compost: compostScene,
+  basil: basilScene,
+  parsley: parsleyScene,
+  rosemary: rosemaryScene,
+  cherryPot: cherryPotScene,
+  lettuce: lettuceScene,
+  pepper: pepperScene,
 };
 
 const out = {};

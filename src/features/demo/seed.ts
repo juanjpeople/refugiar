@@ -69,6 +69,12 @@ export async function addDemoGarden(tx: Transaction, now = Date.now()) {
     row.kind === "product" && row.inventoryId && !stock.has(row.inventoryId) ? { ...row, inventoryId: undefined } : row,
   );
   await tx.table("garden").bulkAdd(await missing("garden", rows));
+  // Portadas nuevas de la demo para lugares que ya estaban, si el visitante no eligió otra.
+  for (const row of rows)
+    if ((row.kind === "bed" || row.kind === "lot") && row.cover) {
+      const current = await tx.table("garden").get(row.id);
+      if (current && !current.cover) await tx.table("garden").update(row.id, { cover: row.cover });
+    }
   await tx.table("photos").bulkAdd(decodeDemoRows(await missing("photos", photos)));
 }
 

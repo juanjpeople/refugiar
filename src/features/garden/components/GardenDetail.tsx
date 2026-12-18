@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Card, Collapse, Divider, Drawer, Dropdown, Flex, Grid, Popconfirm, Tag, Typography, theme } from "antd";
+import { Button, Card, Collapse, Divider, Drawer, Dropdown, Flex, Grid, Image, Popconfirm, Tag, Typography, theme } from "antd";
 import dayjs from "dayjs";
 import {
   ArrowRightLeft,
@@ -14,16 +14,19 @@ import {
   Sprout,
   Trash2,
   Utensils,
+  X,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Reveal } from "@/components/motion";
-import { Callout, DueTag, IconTile, ListRow } from "@/components/ui";
+import { Callout, DueTag, IconTile, ListRow, PhotoCover } from "@/components/ui";
+import { useEnsurePhoto, useObjectUrl, usePhotos } from "@/features/media/hooks";
 import { useI18n } from "@/i18n";
 import { useCurrentUser } from "@/lib/auth/session";
 import { findCrop } from "../crops";
 import {
   ancestors,
   areaM2,
+  coverEntry,
   expectedHarvest,
   harvestDate,
   isPerennial,
@@ -36,7 +39,7 @@ import {
 } from "../domain";
 import { pairing, relevantLotHistory } from "../reference";
 import { nextDue, placeSuggestions, plantSuggestions, type Suggestion } from "../schedule";
-import { removePlace, removePlant } from "../service";
+import { removePlace, removePlant, setCover } from "../service";
 import { CropFacts } from "./CropCard";
 import { Journal } from "./Journal";
 import type { Editor } from "./RecordForm";
@@ -120,7 +123,7 @@ function MoreActions({ parent, items }: { parent: string; items: Editor[] }) {
   );
 }
 
-function PlaceBody({ place }: { place: GardenRow<Bed> }) {
+function PlaceBody({ place, cover }: { place: GardenRow<Bed>; cover?: string }) {
   const { t, locale } = useI18n();
   const { token } = theme.useToken();
   const ui = useGardenUI();
@@ -268,6 +271,10 @@ function PlaceBody({ place }: { place: GardenRow<Bed> }) {
         </Section>
       )}
 
+      <Section title={t("garden.care")}>
+        <Journal entries={cares} cover={cover} onCover={(photoId) => ui.run(() => setCover(actor, place.id, photoId))} />
+      </Section>
+
       <Section
         title={t("garden.detailInfo")}
         extra={
@@ -299,10 +306,6 @@ function PlaceBody({ place }: { place: GardenRow<Bed> }) {
         )}
       </Section>
 
-      <Section title={t("garden.care")}>
-        <Journal entries={cares} />
-      </Section>
-
       {ui.manage && (
         <>
           <Divider style={{ margin: 0 }} />
@@ -317,7 +320,7 @@ function PlaceBody({ place }: { place: GardenRow<Bed> }) {
   );
 }
 
-function PlantBody({ lot }: { lot: GardenRow<Lot> }) {
+function PlantBody({ lot, cover }: { lot: GardenRow<Lot>; cover?: string }) {
   const { t, locale } = useI18n();
   const { token } = theme.useToken();
   const ui = useGardenUI();
@@ -360,19 +363,6 @@ function PlantBody({ lot }: { lot: GardenRow<Lot> }) {
   return (
     <Flex vertical gap={token.marginLG}>
       <Flex vertical gap={token.marginXS}>
-        <Flex wrap gap={token.marginXXS}>
-          <Tag color={finished ? "default" : "blue"}>{t(`garden.${lot.stage}`)}</Tag>
-          <Tag>{t(`garden.lifecycle.${perennial ? "perennial" : "seasonal"}`)}</Tag>
-          {lot.plantCount && <Tag>{t("garden.plantsCountLabel", { n: lot.plantCount })}</Tag>}
-        </Flex>
-        {place && (
-          <Typography.Text>
-            {t("garden.inPlace")}{" "}
-            <Typography.Link onClick={() => ui.openDetail(place.id)}>
-              {[...ancestors(rows, place.id)].reverse().map((p) => p.name).concat(place.name).join(" › ")}
-            </Typography.Link>
-          </Typography.Text>
-        )}
         <Typography.Text>{t("garden.startedHow", { how: start, date: fmt(lot.date) })}</Typography.Text>
         {lot.transplant && <Typography.Text>{t("garden.transplantOn", { date: fmt(lot.transplant) })}</Typography.Text>}
         {expected && !finished && (
@@ -434,6 +424,24 @@ function PlantBody({ lot }: { lot: GardenRow<Lot> }) {
 
       {!finished && <Routines parent={lot.id} routines={routines} suggestions={suggestions} />}
 
+      {picks.length > 0 && (
+        <Section title={t("garden.harvestsTitle")}>
+          <Typography.Text strong>
+            {m2 > 0
+              ? t("garden.yield", {
+                  g: grams,
+                  u: units,
+                  rate: ((grams * 10000) / (lot.width * lot.length)).toLocaleString(locale, { maximumFractionDigits: 1 }),
+                })
+              : t("garden.yieldNoArea", { g: grams, u: units })}
+          </Typography.Text>
+        </Section>
+      )}
+
+      <Section title={t("garden.care")}>
+        <Journal entries={history} cover={cover} onCover={(photoId) => ui.run(() => setCover(actor, lot.id, photoId))} />
+      </Section>
+
       {crop && !finished && (
         <Section
           title={t("garden.tips")}
@@ -466,20 +474,6 @@ function PlantBody({ lot }: { lot: GardenRow<Lot> }) {
         </Section>
       )}
 
-      {picks.length > 0 && (
-        <Section title={t("garden.harvestsTitle")}>
-          <Typography.Text strong>
-            {m2 > 0
-              ? t("garden.yield", {
-                  g: grams,
-                  u: units,
-                  rate: ((grams * 10000) / (lot.width * lot.length)).toLocaleString(locale, { maximumFractionDigits: 1 }),
-                })
-              : t("garden.yieldNoArea", { g: grams, u: units })}
-          </Typography.Text>
-        </Section>
-      )}
-
       {stages.length > 0 && (
         <Section title={t("garden.stageHistory")}>
           <Flex wrap gap={token.marginXXS}>
@@ -492,9 +486,6 @@ function PlantBody({ lot }: { lot: GardenRow<Lot> }) {
         </Section>
       )}
 
-      <Section title={t("garden.care")}>
-        <Journal entries={history} />
-      </Section>
 
       {ui.manage && (
         <>
@@ -515,41 +506,117 @@ function PlantBody({ lot }: { lot: GardenRow<Lot> }) {
   );
 }
 
-/** Ficha de un lugar o de una planta: lo de todos los días arriba, la bitácora abajo. */
-export function GardenDetail({ id, onClose }: { id?: string; onClose: () => void }) {
+/** La foto de portada (o el color y el ícono), con el nombre, dónde está y cómo va. */
+function DetailCover({ row, onClose }: { row: GardenRow<Bed> | GardenRow<Lot>; onClose: () => void }) {
   const { t } = useI18n();
+  const { token } = theme.useToken();
+  const ui = useGardenUI();
+  const [open, setOpen] = useState(false);
+  const entry = coverEntry(ui.rows, row.id);
+  const photo = usePhotos("garden", entry?.id ?? null)?.find((p) => p.id === entry?.photoId);
+  useEnsurePhoto(photo, "blob", "thumb");
+  const full = useObjectUrl(photo?.blob, (photo?.id ?? "") + ":full");
+  const thumb = useObjectUrl(photo?.thumb, (photo?.id ?? "") + ":thumb");
+  const src = full ?? thumb ?? undefined;
+  const today = dayjs().format("YYYY-MM-DD");
+  const due = ui.rows
+    .filter((r): r is GardenRow<Routine> => r.kind === "routine" && r.parent === row.id)
+    .map((r) => nextDue(r, ui.rows, today))
+    .sort((a, b) => a.inDays - b.inDays)[0];
+  const name = row.kind === "bed" ? row.name : plantName(row);
+  const meta = row.kind === "bed" ? placeMeta(row.areaType) : { icon: Sprout, color: "green" as const };
+  let subtitle: ReactNode = null;
+  let tags: ReactNode = null;
+  if (row.kind === "bed") {
+    const container = ancestors(ui.rows, row.id)[0];
+    const plants = ui.rows.filter((r): r is GardenRow<Lot> => r.kind === "lot" && r.parent === row.id && r.stage !== "finished");
+    subtitle = container ? t("garden.placeInside", { place: container.name }) : plants.map(plantName).join(", ") || null;
+    tags = (
+      <>
+        {due && <DueTag inDays={due.inDays} />}
+        <Tag color="green">{t(placeMeta(row.areaType).label)}</Tag>
+      </>
+    );
+  } else {
+    const place = ui.rows.find((r): r is GardenRow<Bed> => r.kind === "bed" && r.id === row.parent);
+    subtitle = place && (
+      <>
+        {t("garden.inPlace")}{" "}
+        <Typography.Link onClick={() => ui.openDetail(place.id)}>
+          {[...ancestors(ui.rows, place.id)].reverse().map((p) => p.name).concat(place.name).join(" › ")}
+        </Typography.Link>
+      </>
+    );
+    tags = (
+      <>
+        {due && <DueTag inDays={due.inDays} />}
+        <Tag color={row.stage === "finished" ? "default" : "blue"}>{t(`garden.${row.stage}`)}</Tag>
+        <Tag>{t(`garden.lifecycle.${isPerennial(row) ? "perennial" : "seasonal"}`)}</Tag>
+        {row.plantCount && <Tag>{t("garden.plantsCountLabel", { n: row.plantCount })}</Tag>}
+      </>
+    );
+  }
+  return (
+    <>
+      <PhotoCover
+        src={src}
+        alt={t("garden.coverAlt", { name })}
+        icon={meta.icon}
+        color={meta.color}
+        title={name}
+        subtitle={subtitle}
+        tags={tags}
+        onOpen={src ? () => setOpen(true) : undefined}
+        fadeTo={token.colorBgElevated}
+        bleed={token.paddingLG}
+        actions={
+          <Button
+            shape="circle"
+            icon={<X />}
+            aria-label={t("common.close")}
+            onClick={onClose}
+            style={{ background: token.colorBgMask, color: token.colorTextLightSolid, border: "none", backdropFilter: "blur(6px)" }}
+          />
+        }
+      />
+      {src && (
+        <Image
+          src={src}
+          alt={t("garden.coverAlt", { name })}
+          style={{ display: "none" }}
+          preview={{ src, open, onOpenChange: setOpen }}
+        />
+      )}
+    </>
+  );
+}
+
+/**
+ * Ficha de un lugar o de una planta: la portada con su foto, lo de todos los días arriba, la
+ * bitácora después y los datos de referencia al final.
+ */
+export function GardenDetail({ id, onClose }: { id?: string; onClose: () => void }) {
   const { token } = theme.useToken();
   const screens = Grid.useBreakpoint();
   const ui = useGardenUI();
   const row = ui.rows.find((r) => r.id === id);
   const shown = row?.kind === "bed" || row?.kind === "lot" ? row : undefined;
-  const meta = shown?.kind === "bed" ? placeMeta(shown.areaType) : { icon: Sprout, color: "green" as const };
-  const container = shown?.kind === "bed" ? ancestors(ui.rows, shown.id)[0] : undefined;
+  const cover = shown ? coverEntry(ui.rows, shown.id)?.photoId : undefined;
   return (
     <Drawer
       open={!!shown}
       onClose={onClose}
       size={screens.sm ? 520 : "100%"}
       destroyOnHidden
-      title={
-        shown && (
-          <Flex align="center" gap={token.marginXS} style={{ minWidth: 0 }}>
-            <IconTile icon={meta.icon} color={meta.color} size={token.controlHeight} solid />
-            <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
-              {shown.kind === "bed" ? shown.name : plantName(shown)}
-            </span>
-            {shown.kind === "bed" && container && (
-              <Typography.Text type="secondary" ellipsis>
-                {t("garden.placeInside", { place: container.name })}
-              </Typography.Text>
-            )}
-          </Flex>
-        )
-      }
+      closable={false}
+      title={null}
     >
       {shown && (
         <Reveal key={shown.id}>
-          {shown.kind === "bed" ? <PlaceBody place={shown} /> : <PlantBody lot={shown} />}
+          <Flex vertical gap={token.marginLG}>
+            <DetailCover row={shown} onClose={onClose} />
+            {shown.kind === "bed" ? <PlaceBody place={shown} cover={cover} /> : <PlantBody lot={shown} cover={cover} />}
+          </Flex>
         </Reveal>
       )}
     </Drawer>

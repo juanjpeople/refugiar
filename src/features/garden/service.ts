@@ -141,6 +141,8 @@ export async function addGardenRecord(actor: Actor | null, data: GardenData, fil
 
     if (data.kind === "bed") {
       if (data.areaType !== undefined && !areaTypes.includes(data.areaType)) invalid();
+      // La ficha no edita la portada: corregir el lugar no la pierde.
+      if (original?.kind === "bed" && original.cover && data.cover === undefined) data = { ...data, cover: original.cover };
       if (
         !data.name.trim() ||
         ![data.x, data.y, data.width, data.length].every((n) => Number.isSafeInteger(n) && n >= 0) ||
@@ -605,6 +607,22 @@ export async function movePlant(actor: Actor | null, lotId: string, input: MoveI
         createdBy: actor.id,
       });
     return { lotId: target, placeId };
+  });
+}
+
+/** Elige la foto de portada de un lugar o una planta (sin foto, vuelve a la última de la bitácora). */
+export async function setCover(actor: Actor | null, id: string, photoId?: string) {
+  assertCan(actor, "garden.manage");
+  await db.transaction("rw", db.garden, async () => {
+    const row = await db.garden.get(id);
+    if (row?.kind !== "bed" && row?.kind !== "lot") invalid();
+    if (photoId) {
+      const photos = await db.garden.where("kind").equals("care").toArray();
+      if (!photos.some((r) => r.kind === "care" && r.photoId === photoId)) invalid();
+    }
+    const next = { ...row, cover: photoId };
+    if (!photoId) delete next.cover;
+    await db.garden.put(next);
   });
 }
 

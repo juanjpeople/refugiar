@@ -1,7 +1,7 @@
 "use client";
 
-import { Button, Card, Flex, Image, Popconfirm, Typography, theme } from "antd";
-import { History, Pencil, Trash2 } from "lucide-react";
+import { Button, Card, Flex, Image, Popconfirm, Tag, Typography, theme } from "antd";
+import { History, ImageUp, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { EmptyState, FilterChips, IconTile } from "@/components/ui";
 import { useEnsurePhoto, useObjectUrl, usePhotos } from "@/features/media/hooks";
@@ -39,8 +39,11 @@ function JournalPhoto({ id, eventId }: { id: string; eventId: string }) {
   );
 }
 
-/** Bitácora de un lugar o una planta: filtros, cada registro con quién y cuándo, y corrección. */
-export function Journal({ entries }: { entries: GardenRow<Care>[] }) {
+/**
+ * Bitácora de un lugar o una planta: filtros, cada registro con quién y cuándo, y corrección. Con
+ * `onCover`, cada foto se puede elegir como portada de la ficha; `cover` marca la que está.
+ */
+export function Journal({ entries, cover, onCover }: { entries: GardenRow<Care>[]; cover?: string; onCover?: (photoId: string) => void }) {
   const { t, locale } = useI18n();
   const { token } = theme.useToken();
   const ui = useGardenUI();
@@ -156,7 +159,21 @@ export function Journal({ entries }: { entries: GardenRow<Care>[] }) {
                 {entry.action === "taste" && (
                   <Typography.Text>{[entry.flavor, entry.texture, entry.aroma].filter(Boolean).join(" · ")}</Typography.Text>
                 )}
-                {entry.photoId && <JournalPhoto eventId={entry.id} id={entry.photoId} />}
+                {entry.photoId && (
+                  <Flex align="end" gap={token.marginSM} wrap>
+                    <JournalPhoto eventId={entry.id} id={entry.photoId} />
+                    {entry.photoId === cover ? (
+                      <Tag color="green">{t("garden.isCover")}</Tag>
+                    ) : (
+                      ui.manage &&
+                      onCover && (
+                        <Button size="small" icon={<ImageUp />} onClick={() => onCover(entry.photoId!)}>
+                          {t("garden.useAsCover")}
+                        </Button>
+                      )
+                    )}
+                  </Flex>
+                )}
               </Flex>
             </Card>
           );

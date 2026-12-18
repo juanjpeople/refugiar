@@ -16,11 +16,11 @@ tres macetas en el balcón, un cajón de rabanitos con siembra continua (cuatro 
 cantero de tomates y lechugas, un almácigo con plantines repartidos a un macetón, césped y un
 limonero. Suma rutinas que tocan hoy, una atrasada y otras de los próximos días; ocho insumos,
 cinco con stock nuevo en la caja "Semillas y jardinería" y dos que ya estaban; un banco de
-semillas con un sobre viejo; cosechas, catas, una carencia en curso, dos preparados y ocho
-fotos. Las fechas se cuentan desde el día en que se crea la casa. Las fotos son ilustraciones
+semillas con un sobre viejo; cosechas, catas, una carencia en curso, dos preparados y catorce
+fotos, una por cada maceta, lugar o planta. Las fechas se cuentan desde el día en que se crea la casa. Las fotos son ilustraciones
 dibujadas con código (`node scripts/demo-garden-photos.mjs` las vuelve a generar en
 `garden-photos.json`), no fotos reales. Luca tiene permiso de ayudante y figura con riegos y
-una foto. Las casas demo que ya existían las reciben con la versión local 21.
+una foto. Las casas demo que ya existían las reciben con las versiones locales 21 y 22.
 
 Cada casa se guarda en una base local distinta: `RefugiarDB` (habitual),
 `RefugiarDemoDB` (demo), `RefugiarTestDB` (pruebas). La selección se conserva por

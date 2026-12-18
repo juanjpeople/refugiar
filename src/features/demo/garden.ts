@@ -80,7 +80,7 @@ export function demoGarden(now = Date.now()) {
   const tray = place("tray", { name: "Almácigo de la ventana", areaType: "tray", sun: 4 });
   const bigPot = place("big-pot", { name: "Macetón del patio", areaType: "pot", width: 40, length: 40, sun: 7 }, -3);
   const lawn = place("lawn", { name: "Césped del fondo", areaType: "lawn", width: 600, length: 800, sun: 8 });
-  const lemonCorner = place("lemon-corner", { name: "Rincón del limonero", areaType: "orchard", notes: "Al lado de la compostera." });
+  const lemonCorner = place("lemon-corner", { name: "Rincón del limonero", areaType: "orchard", notes: "Al lado de la compostera.", cover: id("photo-lemonTree") });
 
   // Plantas y siembras.
   const plant = (name: string, data: Omit<Lot, "kind" | "x" | "y" | "width" | "length" | "soil" | "loose">, by = MARINA) =>
@@ -90,7 +90,7 @@ export function demoGarden(now = Date.now()) {
 
   const basil = plant("basil", { ...seasonal, parent: basilPot, species: "Albahaca", variety: "Genovesa", date: day(-40), days: 60, stage: "harvest", group: "herb", propagation: "plug", plantCount: 1, notes: "Despuntar las flores para que siga dando hojas." });
   const parsley = plant("parsley", { ...seasonal, parent: parsleyPot, species: "Perejil", variety: "Liso", date: day(-75), days: 90, stage: "harvest", group: "herb", propagation: "directSeed" });
-  plant("rosemary", { ...perennial, parent: rosemaryPot, species: "Romero", variety: "", date: day(-420), stage: "growth", group: "herb", propagation: "cutting" });
+  const rosemary = plant("rosemary", { ...perennial, parent: rosemaryPot, species: "Romero", variety: "", date: day(-420), stage: "growth", group: "herb", propagation: "cutting" });
 
   const packet = (name: string, data: Omit<Packet, "kind">) => add(name, { kind: "packet", ...data } as Packet, MARINA, -200);
   const radishSeeds = packet("packet-radish", { species: "Rabanito", variety: "Punta Blanca", origin: "Vivero del barrio (demo)", year, count: 300, seedSource: "purchased" });
@@ -231,6 +231,12 @@ export function demoGarden(now = Date.now()) {
   photo("lawn", lawn, -7, "Recién cortado, a 5 cm.", ADMIN);
   photo("lemonTree", lemon, -10, "Cosecha grande: 12 limones.", ADMIN);
   photo("compost", lemonCorner, -20, "La compostera de al lado: la de la derecha ya está lista.", ADMIN);
+  photo("basil", basil, -2, "Empezó a florecer: hay que despuntarla para que siga dando hojas.");
+  photo("parsley", parsley, -6, "Tupido. Se corta de afuera hacia adentro.");
+  photo("rosemary", rosemary, -12, "Florecido. Las abejas lo visitan todos los días.", ADMIN);
+  photo("cherryPot", cherryPot, -3, "Recién trasplantados, cada uno con su tutor.", ADMIN);
+  photo("lettuce", lettuce, -4, "Las mantecosas después del riego. Ya se puede cortar hoja por hoja.");
+  photo("pepper", pepper, -1, "Los morrones ya tienen seis hojas: pronto al cantero.", LUCA);
 
   const preparation = (name: string, data: Omit<Preparation, "kind">, offset: number) =>
     add(name, { kind: "preparation", ...data } as Preparation, MARINA, offset);
