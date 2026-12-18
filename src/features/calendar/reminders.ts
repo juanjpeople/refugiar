@@ -8,13 +8,14 @@ import { isAndroidApp } from "@/lib/platform";
 /**
  * Qué avisa este perfil en este dispositivo. `all`: todos los eventos que ve (también los que se
  * sumen después). `tasks`: las tareas de proyectos con fecha, sin hacer, a las 9 de ese día.
+ * `garden`: lo que toca en la huerta (regar, fertilizar, sembrar otra tanda), a las 9.
  */
-export interface ReminderChoice { events: string[]; minutes: number; all?: boolean; tasks?: boolean }
+export interface ReminderChoice { events: string[]; minutes: number; all?: boolean; tasks?: boolean; garden?: boolean }
 export const NO_REMINDERS: ReminderChoice = { events: [], minutes: 15 };
 export const REMINDER_MINUTES = [0, 15, 60, 1440] as const;
 /** Un aviso ya armado: cuándo sale y qué dice. */
-export interface ReminderNotice { at: number; title: string; body: string; route: "calendar" | "projects" }
-export const hasReminders = (choice: ReminderChoice) => choice.all || choice.tasks || choice.events.length > 0;
+export interface ReminderNotice { at: number; title: string; body: string; route: "calendar" | "projects" | "garden" }
+export const hasReminders = (choice: ReminderChoice) => choice.all || choice.tasks || choice.garden || choice.events.length > 0;
 const key = houseStorageKey("refugiar-reminders");
 export const useReminders = create<{ choices: Record<string, ReminderChoice>; loaded: boolean; status: "idle" | "saved" | "denied" | "error" }>(() => ({ choices: {}, loaded: false, status: "idle" }));
 
@@ -25,7 +26,7 @@ export function loadReminders() {
     const choices: Record<string, ReminderChoice> = {};
     for (const [id, value] of Object.entries(raw)) {
       const choice = value as ReminderChoice;
-      if (choice && Array.isArray(choice.events) && choice.events.every(id => typeof id === "string") && (REMINDER_MINUTES as readonly number[]).includes(choice.minutes)) choices[id] = { events: choice.events, minutes: choice.minutes, all: choice.all === true, tasks: choice.tasks === true };
+      if (choice && Array.isArray(choice.events) && choice.events.every(id => typeof id === "string") && (REMINDER_MINUTES as readonly number[]).includes(choice.minutes)) choices[id] = { events: choice.events, minutes: choice.minutes, all: choice.all === true, tasks: choice.tasks === true, garden: choice.garden === true };
     }
     useReminders.setState({ choices, loaded: true });
   } catch { useReminders.setState({ loaded: true, status: "error" }); }

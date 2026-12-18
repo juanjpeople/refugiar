@@ -90,8 +90,11 @@ export function CalendarGuide({
   edit,
   manage,
   save,
+  onSow,
 }: {
   region?: string;
+  /** Desde la ficha de un cultivo: anotar la siembra o empezar una siembra continua. */
+  onSow?: (crop: Crop, continuous: boolean) => void;
   windows: GardenRow<SowingWindow>[];
   edit: (id?: string) => void;
   manage: boolean;
@@ -268,7 +271,18 @@ export function CalendarGuide({
           ))}
         </Flex>
       </Card>
-      <CropSheet crop={open} region={region} close={() => setOpen(undefined)} />
+      <CropSheet
+        crop={open}
+        region={region}
+        close={() => setOpen(undefined)}
+        onSow={
+          onSow &&
+          ((crop, continuous) => {
+            setOpen(undefined);
+            onSow(crop, continuous);
+          })
+        }
+      />
     </Flex>
   );
 }

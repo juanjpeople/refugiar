@@ -5,11 +5,10 @@ import {
   Collapse,
   Flex,
   Input,
-  Tag,
   Typography,
   theme,
 } from "antd";
-import { BookOpen, FlaskConical, Plus } from "lucide-react";
+import { BookOpen, Plus } from "lucide-react";
 import { useState } from "react";
 import { EmptyState, SectionHeader } from "@/components/ui";
 import dayjs from "dayjs";
@@ -17,12 +16,7 @@ import { useI18n } from "@/i18n";
 import type { MessageKey } from "@/i18n";
 import type { Locale } from "@/i18n/config";
 import { crops, findCrop, type Crop } from "../crops";
-import {
-  regions,
-  type FieldDefinition,
-  type GardenRow,
-  type Preparation,
-} from "../domain";
+import { regions, type GardenArticle, type GardenRow } from "../domain";
 import type { Editor } from "./RecordForm";
 import { springGuide } from "../reference";
 import { CropSheet } from "./CropCard";
@@ -116,12 +110,10 @@ export function GardenLibrary({
   rows,
   manage,
   edit,
-  products,
 }: {
   rows: GardenRow[];
   manage: boolean;
   edit: (mode: Editor, id?: string, prefill?: Record<string, unknown>) => void;
-  products?: boolean;
 }) {
   const { t, locale } = useI18n();
   const { token } = theme.useToken();
@@ -135,51 +127,22 @@ export function GardenLibrary({
     value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
   const needle = normalize(query.trim());
   const matches = (value: string) => normalize(value).includes(needle);
-  const personal = rows
-    .filter((r) => r.kind === "product" || r.kind === "article")
-    .filter(
-      (r) =>
-        r.kind === (products ? "product" : "article") &&
-        matches(r.name + " " + r.instructions),
-    );
-  const fields = products
-    ? rows.filter(
-        (r): r is GardenRow<FieldDefinition> =>
-          r.kind === "field" && matches(r.name),
-      )
-    : [];
-  const preparations = products
-    ? rows.filter(
-        (r): r is GardenRow<Preparation> =>
-          r.kind === "preparation" && matches(r.name),
-      )
-    : [];
-  const sections = products
-    ? []
-    : (Object.keys(shelves) as (keyof typeof shelves)[])
-        .map((shelf) => ({
-          shelf,
-          title: t(`garden.${shelf}`),
-          entries: shelves[shelf].filter((k) =>
-            matches(
-              [
-                t(`garden.${shelf}`),
-                t(`garden.${k}Title`),
-                t(`garden.${k}Body`),
-              ].join(" "),
-            ),
-          ),
-        }))
-        .filter(({ entries }) => entries.length > 0);
+  const personal = rows.filter(
+    (r): r is GardenRow<GardenArticle> => r.kind === "article" && matches(r.name + " " + r.instructions),
+  );
+  const sections = (Object.keys(shelves) as (keyof typeof shelves)[])
+    .map((shelf) => ({
+      shelf,
+      title: t(`garden.${shelf}`),
+      entries: shelves[shelf].filter((k) =>
+        matches([t(`garden.${shelf}`), t(`garden.${k}Title`), t(`garden.${k}Body`)].join(" ")),
+      ),
+    }))
+    .filter(({ entries }) => entries.length > 0);
   // Con búsqueda, también aparecen los cultivos de la guía (calendario, distancias y consejos).
-  const guideCrops =
-    products || !needle
-      ? []
-      : crops.filter(
-          (c) =>
-            c === findCrop(query) ||
-            matches([c.name.es, c.name.en, ...c.aliases].join(" ")),
-        );
+  const guideCrops = !needle
+    ? []
+    : crops.filter((c) => c === findCrop(query) || matches([c.name.es, c.name.en, ...c.aliases].join(" ")));
   const kitchenCrop = (k: string) => crops.find((c) => c.kitchen === k);
   const startPreparation = (k: keyof typeof guides) => {
     const bin = bins[k];
@@ -196,36 +159,18 @@ export function GardenLibrary({
       }),
     });
   };
-  const emptyMaterials =
-    products && !fields.length && !preparations.length && !personal.length;
 
   return (
     <Flex vertical gap={token.margin}>
       <SectionHeader
-        icon={products ? FlaskConical : BookOpen}
-        color={products ? "gold" : "green"}
-        title={t(products ? "garden.materials" : "garden.library")}
+        icon={BookOpen}
+        color="green"
+        title={t("garden.library")}
         extra={
           manage && (
-            <Flex wrap gap={token.marginXS}>
-              <Button
-                type="primary"
-                icon={<Plus />}
-                onClick={() => edit(products ? "product" : "article")}
-              >
-                {t(products ? "garden.addProduct" : "garden.articleTitle")}
-              </Button>
-              {products && (
-                <Button onClick={() => edit("preparation")}>
-                  {t("garden.preparation")}
-                </Button>
-              )}
-              {products && (
-                <Button onClick={() => edit("field")}>
-                  {t("garden.field")}
-                </Button>
-              )}
-            </Flex>
+            <Button icon={<Plus aria-hidden />} onClick={() => edit("article")}>
+              {t("garden.articleTitle")}
+            </Button>
           )
         }
       />
@@ -236,33 +181,7 @@ export function GardenLibrary({
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
-      {emptyMaterials && (
-        <Card>
-          <EmptyState icon={FlaskConical} title={t("garden.emptyMaterials")} />
-        </Card>
-      )}
-      {fields.map((f) => (
-        <Card
-          size="small"
-          key={f.id}
-          title={f.name}
-          extra={
-            manage && (
-              <Button onClick={() => edit("field", f.id)}>
-                {t("garden.edit")}
-              </Button>
-            )
-          }
-        >
-          <Flex wrap gap={token.marginXXS}>
-            <Tag>{t(`garden.${f.fieldType}`)}</Tag>
-            {f.appliesTo && <Tag>{t(`garden.${f.appliesTo}`)}</Tag>}
-            {f.unit && <Tag>{f.unit}</Tag>}
-          </Flex>
-        </Card>
-      ))}
-      {!products &&
-        !sections.length &&
+      {!sections.length &&
         !personal.length &&
         !guideCrops.length && (
           <EmptyState icon={BookOpen} title={t("garden.noGuides")} />
@@ -309,89 +228,19 @@ export function GardenLibrary({
         </Flex>
       )}
       <CropSheet crop={open} region={region} close={() => setOpen(undefined)} />
-      {preparations.map((r) => (
-        <Card
-          key={r.id}
-          title={r.name}
-          extra={
-            manage && (
-              <Button onClick={() => edit("preparation", r.id)}>
-                {t("garden.edit")}
-              </Button>
-            )
-          }
-        >
-          <Flex vertical gap={token.marginXS}>
-            <Flex wrap gap={token.marginXXS}>
-              <Tag color={r.status === "ready" ? "success" : "default"}>
-                {t(`garden.${r.status}`)}
-              </Tag>
-              <Tag>{r.place}</Tag>
-              <Tag>{r.date}</Tag>
-            </Flex>
-            <Typography.Text>{r.ingredients}</Typography.Text>
-            <Typography.Paragraph style={{ margin: 0, whiteSpace: "pre-wrap" }}>
-              {r.instructions}
-            </Typography.Paragraph>
-            <Typography.Text type="secondary">
-              {t("garden.inspectOn")} · {r.inspectOn}
-            </Typography.Text>
-          </Flex>
-        </Card>
-      ))}
       {personal.map((r) => (
         <Card
           key={r.id}
           title={r.name}
           extra={
             manage && (
-              <Button onClick={() => edit(r.kind, r.id)}>
+              <Button onClick={() => edit("article", r.id)}>
                 {t("garden.edit")}
               </Button>
             )
           }
         >
           <Flex vertical gap={token.marginXS}>
-            {r.kind === "product" && (
-              <Flex wrap gap={token.marginXXS}>
-                {r.brand && <Tag>{r.brand}</Tag>}
-                <Tag color="blue">{r.crop}</Tag>
-                <Tag color="green">
-                  {r.rate} {r.unit}
-                </Tag>
-                <Tag color={r.waitDays > 0 ? "warning" : "default"}>
-                  {r.waitDays > 0
-                    ? `${t("garden.waitDays")}: ${r.waitDays}`
-                    : t("garden.noWaitDays")}
-                </Tag>
-                {r.inventoryId && <Tag>{t("garden.inventoryId")}</Tag>}
-              </Flex>
-            )}
-            {r.kind === "product" &&
-              r.articleIds?.map((id) => {
-                const article = rows.find((a) => a.id === id);
-                return (
-                  article?.kind === "article" && (
-                    <Collapse
-                      key={id}
-                      items={[
-                        {
-                          key: id,
-                          label: article.name,
-                          children: (
-                            <>
-                              <Typography.Paragraph>
-                                {article.instructions}
-                              </Typography.Paragraph>
-                              <Source url={article.article} />
-                            </>
-                          ),
-                        },
-                      ]}
-                    />
-                  )
-                );
-              })}
             <Typography.Paragraph style={{ margin: 0, whiteSpace: "pre-wrap" }}>
               {r.instructions}
             </Typography.Paragraph>

@@ -54,13 +54,16 @@ export function GardenReview({ rows, author }: { rows: GardenRow[]; author: (id:
                   </Tag>
                 </Flex>
                 <Typography.Text strong>
-                  {t("garden.yield", {
-                    g: grams,
-                    u: cuts.reduce((n, e) => n + (e.units ?? 0), 0),
-                    rate: ((grams * 10000) / (c.width * c.length)).toLocaleString(locale, {
-                      maximumFractionDigits: 1,
-                    }),
-                  })}
+                  {/* Sin medidas no hay rendimiento por m²: solo lo cosechado. */}
+                  {c.width > 0 && c.length > 0
+                    ? t("garden.yield", {
+                        g: grams,
+                        u: cuts.reduce((n, e) => n + (e.units ?? 0), 0),
+                        rate: ((grams * 10000) / (c.width * c.length)).toLocaleString(locale, {
+                          maximumFractionDigits: 1,
+                        }),
+                      })
+                    : t("garden.yieldNoArea", { g: grams, u: cuts.reduce((n, e) => n + (e.units ?? 0), 0) })}
                 </Typography.Text>
                 {records
                   .filter((e) => e.action === "apply")

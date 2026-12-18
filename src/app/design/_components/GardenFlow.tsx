@@ -1,13 +1,69 @@
 "use client";
+import { App, Flex, theme } from "antd";
+import dayjs from "dayjs";
 import { useState } from "react";
-import { GardenMap, SeasonBar } from "@/components/ui";
+import { DueTag, GardenMap, SeasonBar } from "@/components/ui";
 import { GardenLibrary } from "@/features/garden/components/GardenLibrary";
+import { RoutineRows } from "@/features/garden/components/RoutineRows";
+import { GardenContext, type GardenUI } from "@/features/garden/components/shared";
+import type { GardenRow, Routine } from "@/features/garden/domain";
+import { regions } from "@/features/garden/domain";
 import { useT } from "@/i18n";
 import { DemoBlock } from "./DemoBlock";
+
+const day = (offset: number) => dayjs().add(offset, "day").format("YYYY-MM-DD");
+const meta = { createdBy: "demo", createdAt: 0 };
+
+/** Una casa de ejemplo: un cajón de rabanitos escalonado, una maceta de albahaca y el césped. */
+function sampleGarden(): GardenRow[] {
+  return [
+    { ...meta, id: "box", kind: "bed", name: "Cajón de rabanitos", areaType: "planter", x: 0, y: 0, width: 0, length: 0, sun: 0, soil: "" },
+    { ...meta, id: "pot", kind: "bed", name: "Maceta del balcón", areaType: "pot", x: 0, y: 0, width: 0, length: 0, sun: 0, soil: "" },
+    { ...meta, id: "lawn", kind: "bed", name: "Césped del fondo", areaType: "lawn", x: 0, y: 0, width: 600, length: 400, sun: 8, soil: "" },
+    { ...meta, id: "sow", kind: "routine", parent: "box", task: "sow", species: "Rabanito", every: 15, since: day(-15) },
+    { ...meta, id: "water", kind: "routine", parent: "pot", task: "water", every: 2, since: day(-4) },
+    { ...meta, id: "mow", kind: "routine", parent: "lawn", task: "mow", every: 7, since: day(-4) },
+  ];
+}
+
+function RoutineDemo() {
+  const { message } = App.useApp();
+  const t = useT();
+  const [rows] = useState(sampleGarden);
+  const nothing = () => message.info(t("garden.routineDone"));
+  const ui: GardenUI = {
+    rows,
+    region: regions[0],
+    manage: true,
+    helper: false,
+    openDetail: () => {},
+    addPlant: () => {},
+    editPlant: () => {},
+    addPlace: () => {},
+    editPlace: () => {},
+    addRoutine: () => {},
+    editRoutine: () => {},
+    record: () => {},
+    move: () => {},
+    stage: () => {},
+    water: () => {},
+    done: nothing,
+    snooze: () => {},
+    addSupply: () => {},
+    openCrop: () => {},
+    run: async (fn) => fn(),
+  };
+  return (
+    <GardenContext.Provider value={ui}>
+      <RoutineRows routines={rows.filter((r): r is GardenRow<Routine> => r.kind === "routine")} showTarget />
+    </GardenContext.Provider>
+  );
+}
 
 export function GardenFlow() {
   const [selected, select] = useState("a");
   const t = useT();
+  const { token } = theme.useToken();
   return (
     <>
       <DemoBlock
@@ -81,6 +137,26 @@ export function GardenFlow() {
             },
           ]}
         />
+      </DemoBlock>
+      <DemoBlock
+        id="due-tag"
+        title="DueTag"
+        description="Cuándo toca algo que se repite: atrasado en rojo, hoy en dorado y los próximos días en neutro. Hace pop al cambiar."
+        code="<DueTag inDays={nextDue(rutina, filas, hoy).inDays} />"
+      >
+        <Flex gap={token.marginXS} wrap>
+          <DueTag inDays={-2} />
+          <DueTag inDays={0} />
+          <DueTag inDays={3} />
+        </Flex>
+      </DemoBlock>
+      <DemoBlock
+        id="huerta-para-hacer"
+        title="Para hacer en la huerta"
+        description="Rutinas de cada lugar o planta ordenadas por cuándo tocan. Hecho anota en un toque (sembrar otra tanda crea la siembra) y el menú pospone. Cajón de rabanitos con siembra escalonada cada 15 días."
+        code="<RoutineRows routines={rutinas} showTarget />"
+      >
+        <RoutineDemo />
       </DemoBlock>
       <DemoBlock
         id="biblioteca-huerta"

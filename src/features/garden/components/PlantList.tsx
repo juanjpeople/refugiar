@@ -1,0 +1,222 @@
+"use client";
+
+import { Button, Card, Flex, Input, Modal, Tag, Typography, theme } from "antd";
+import dayjs from "dayjs";
+import { AnimatePresence } from "framer-motion";
+import { Map as MapIcon, Plus, Sprout } from "lucide-react";
+import { useState } from "react";
+import { Stagger, StaggerItem } from "@/components/motion";
+import { DueTag, EmptyState, FilterChips, GardenMap, IconTile, ListRow } from "@/components/ui";
+import { useI18n } from "@/i18n";
+import { areaM2, expectedHarvest, isPerennial, overlaps, type Bed, type GardenRow, type Lot, type Routine } from "../domain";
+import { nextDue } from "../schedule";
+import { placeMeta, plantName, useGardenUI } from "./shared";
+
+type Filter = "active" | "seasonal" | "perennial" | "finished" | "all";
+
+function plain(value: string) {
+  return value.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase();
+}
+
+/**
+ * Todo lo plantado, agrupado por lugar. Los lugares adentro de otro (macetas en un macetero)
+ * van debajo, con sangría. Tocar un lugar o una planta abre su ficha.
+ */
+export function PlantList() {
+  const { t, locale } = useI18n();
+  const { token } = theme.useToken();
+  const ui = useGardenUI();
+  const { rows } = ui;
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<Filter>("active");
+  const [map, setMap] = useState(false);
+  const today = dayjs().format("YYYY-MM-DD");
+  const places = rows.filter((r): r is GardenRow<Bed> => r.kind === "bed");
+  const lots = rows
+    .filter((r): r is GardenRow<Lot> => r.kind === "lot")
+    .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+  const routines = rows.filter((r): r is GardenRow<Routine> => r.kind === "routine");
+  const q = plain(query.trim());
+  const fmt = (date: string) => new Date(date + "T12:00:00").toLocaleDateString(locale, { day: "numeric", month: "short" });
+
+  const keep = (lot: Lot) =>
+    filter === "all" ||
+    (filter === "finished" ? lot.stage === "finished" : lot.stage !== "finished") &&
+      (filter !== "seasonal" || !isPerennial(lot)) &&
+      (filter !== "perennial" || isPerennial(lot));
+  const placeMatches = (place: Bed) => !q || plain(place.name).includes(q);
+  const lotMatches = (lot: Lot) => !q || plain([lot.species, lot.variety, lot.notes].filter(Boolean).join(" ")).includes(q);
+  const visibleLots = (place: GardenRow<Bed>) =>
+    lots.filter((l) => l.parent === place.id && keep(l) && (placeMatches(place) || lotMatches(l)));
+  const children = (id: string) => places.filter((p) => p.within === id);
+  // Un lugar aparece si tiene plantas que mostrar o algo adentro que aparece. Vacío, aparece
+  // cuando coincide con la búsqueda y el filtro no pide un tipo de planta.
+  const shows = (place: GardenRow<Bed>, depth = 0): boolean =>
+    depth < 10 &&
+    (visibleLots(place).length > 0 ||
+      children(place.id).some((c) => shows(c, depth + 1)) ||
+      (placeMatches(place) && (filter === "active" || filter === "all")));
+  const roots = places.filter((p) => !p.within || !places.some((o) => o.id === p.within));
+  const nextTask = (id: string) =>
+    routines
+      .filter((r) => r.parent === id)
+      .map((r) => nextDue(r, rows, today))
+      .sort((a, b) => a.inDays - b.inDays)[0];
+
+  const lotRow = (lot: GardenRow<Lot>, depth: number, index: number) => {
+    const expected = expectedHarvest(lot);
+    const left = expected ? dayjs(expected).diff(dayjs(today), "day") : undefined;
+    const task = nextTask(lot.id);
+    return (
+      <div key={lot.id} style={{ paddingInlineStart: depth * token.paddingLG }}>
+        <ListRow
+          index={index}
+          leading={<IconTile icon={Sprout} color={lot.stage === "finished" ? undefined : "green"} size={token.controlHeight} />}
+          title={[plantName(lot), lot.plantCount ? t("garden.plantsCountLabel", { n: lot.plantCount }) : ""].filter(Boolean).join(" · ")}
+          onOpen={() => ui.openDetail(lot.id)}
+          meta={
+            <>
+              <Tag color={lot.stage === "finished" ? "default" : "blue"} style={{ marginInlineEnd: 0 }}>
+                {isPerennial(lot) && lot.stage !== "finished" ? t("garden.lifecycle.perennial") : t(`garden.${lot.stage}`)}
+              </Tag>
+              {task && <DueTag inDays={task.inDays} />}
+              {lot.stage !== "finished" && left !== undefined && (
+                <span>{left > 0 ? t("garden.daysLeft", { n: left }) : t("garden.readyToHarvest")}</span>
+              )}
+              <span>{t("garden.startedOn", { date: fmt(lot.date) })}</span>
+            </>
+          }
+        />
+      </div>
+    );
+  };
+
+  const placeBlock = (place: GardenRow<Bed>, depth: number): React.ReactNode[] => {
+    if (!shows(place)) return [];
+    const meta = placeMeta(place.areaType);
+    const own = visibleLots(place);
+    const task = nextTask(place.id);
+    const m2 = areaM2(place);
+    return [
+      <div key={place.id} style={{ paddingInlineStart: depth * token.paddingLG }}>
+        <ListRow
+          leading={<IconTile icon={meta.icon} color={meta.color} size={token.controlHeightLG} />}
+          title={place.name}
+          onOpen={() => ui.openDetail(place.id)}
+          meta={
+            <>
+              <span>{t(meta.label)}</span>
+              {m2 > 0 && <span>{t("garden.surfaceM2", { m2: m2.toLocaleString(locale, { maximumFractionDigits: 1 }) })}</span>}
+              {task && <DueTag inDays={task.inDays} />}
+              {own.length === 0 && children(place.id).length === 0 && <span>{t("garden.placeEmptyRow")}</span>}
+            </>
+          }
+          trailing={
+            ui.manage && (
+              <Button
+                type="text"
+                icon={<Plus />}
+                aria-label={t("garden.addHere")}
+                onClick={() => ui.addPlant({ placeId: place.id })}
+              />
+            )
+          }
+        />
+      </div>,
+      ...own.map((lot, i) => lotRow(lot, depth + 1, i)),
+      ...children(place.id).flatMap((child) => placeBlock(child, depth + 1)),
+    ];
+  };
+
+  const blocks = roots.map((root) => ({ root, nodes: placeBlock(root, 0) })).filter((b) => b.nodes.length > 0);
+  const measured = places.filter((p) => !p.within && p.width > 0 && p.length > 0);
+  // Los lugares nuevos no tienen posición: si alguno se pisa, el plano los pone en fila.
+  const clash = measured.some((a, i) => measured.slice(i + 1).some((b) => overlaps(a, b)));
+  const plotted = clash
+    ? measured.reduce<{ x: number; plots: GardenRow<Bed>[] }>(
+        (acc, p) => ({ x: acc.x + p.width + 30, plots: [...acc.plots, { ...p, x: acc.x, y: 0 }] }),
+        { x: 0, plots: [] },
+      ).plots
+    : measured;
+
+  return (
+    <Flex vertical gap={token.margin}>
+      <Flex gap={token.marginXS} wrap>
+        <Input.Search
+          allowClear
+          style={{ flex: "1 1 220px" }}
+          aria-label={t("garden.plantsSearch")}
+          placeholder={t("garden.plantsSearch")}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        {measured.length > 0 && (
+          <Button icon={<MapIcon />} onClick={() => setMap(true)}>
+            {t("garden.mapView")}
+          </Button>
+        )}
+      </Flex>
+      <FilterChips
+        label={t("garden.tabPlants")}
+        value={filter}
+        onChange={setFilter}
+        options={(["active", "seasonal", "perennial", "finished", "all"] as const).map((value) => ({
+          value,
+          label: t(`garden.plantsFilter.${value}`),
+        }))}
+      />
+      {places.length === 0 ? (
+        <Card>
+          <EmptyState
+            icon={Sprout}
+            title={t("garden.plantsEmpty")}
+            description={t("garden.plantsEmptyHint")}
+            action={
+              ui.manage && (
+                <Flex gap={token.marginXS} wrap justify="center">
+                  <Button type="primary" icon={<Sprout />} onClick={() => ui.addPlant()}>
+                    {t("garden.addPlant")}
+                  </Button>
+                  <Button icon={<Plus />} onClick={() => ui.addPlace()}>
+                    {t("garden.addPlace")}
+                  </Button>
+                </Flex>
+              )
+            }
+          />
+        </Card>
+      ) : blocks.length === 0 ? (
+        <Card>
+          <EmptyState icon={Sprout} title={t("garden.plantsNoMatch")} />
+        </Card>
+      ) : (
+        <Stagger style={{ display: "flex", flexDirection: "column", gap: token.marginSM }}>
+          {blocks.map(({ root, nodes }) => (
+            <StaggerItem key={root.id}>
+              <Card styles={{ body: { padding: 0 } }}>
+                <AnimatePresence initial={false}>{nodes}</AnimatePresence>
+              </Card>
+            </StaggerItem>
+          ))}
+        </Stagger>
+      )}
+      <Modal open={map} title={t("garden.mapTitle")} footer={null} onCancel={() => setMap(false)}>
+        <GardenMap
+          label={t("garden.mapTitle")}
+          plots={plotted.map((p) => ({
+            ...p,
+            subtitle: t("garden.surfaceM2", { m2: areaM2(p).toLocaleString(locale, { maximumFractionDigits: 1 }) }),
+          }))}
+          selected=""
+          onSelect={(id) => {
+            setMap(false);
+            ui.openDetail(id);
+          }}
+        />
+        <Typography.Paragraph type="secondary" style={{ marginTop: token.marginSM, marginBottom: 0 }}>
+          {t("garden.mapHint")}
+        </Typography.Paragraph>
+      </Modal>
+    </Flex>
+  );
+}

@@ -1,0 +1,557 @@
+"use client";
+
+import { Button, Card, Collapse, Divider, Drawer, Dropdown, Flex, Grid, Popconfirm, Tag, Typography, theme } from "antd";
+import dayjs from "dayjs";
+import {
+  ArrowRightLeft,
+  Camera,
+  Droplets,
+  FlaskConical,
+  Pencil,
+  Plus,
+  Repeat,
+  Scissors,
+  Sprout,
+  Trash2,
+  Utensils,
+} from "lucide-react";
+import type { ReactNode } from "react";
+import { Reveal } from "@/components/motion";
+import { Callout, DueTag, IconTile, ListRow } from "@/components/ui";
+import { useI18n } from "@/i18n";
+import { useCurrentUser } from "@/lib/auth/session";
+import { findCrop } from "../crops";
+import {
+  ancestors,
+  areaM2,
+  expectedHarvest,
+  harvestDate,
+  isPerennial,
+  type Bed,
+  type Care,
+  type GardenRow,
+  type Lot,
+  type Routine,
+  type Stage,
+} from "../domain";
+import { pairing, relevantLotHistory } from "../reference";
+import { nextDue, placeSuggestions, plantSuggestions, type Suggestion } from "../schedule";
+import { removePlace, removePlant } from "../service";
+import { CropFacts } from "./CropCard";
+import { Journal } from "./Journal";
+import type { Editor } from "./RecordForm";
+import { RoutineRows, useRoutineTitle } from "./RoutineRows";
+import { placeMeta, plantName, TASK_META, useGardenUI } from "./shared";
+
+function Section({ title, extra, children }: { title: ReactNode; extra?: ReactNode; children: ReactNode }) {
+  const { token } = theme.useToken();
+  return (
+    <Flex vertical gap={token.marginSM}>
+      <Flex justify="space-between" align="center" gap={token.marginXS} wrap>
+        <Typography.Title level={5} style={{ margin: 0 }}>
+          {title}
+        </Typography.Title>
+        {extra}
+      </Flex>
+      {children}
+    </Flex>
+  );
+}
+
+/** Rutinas de un lugar o una planta, con las sugeridas que todavía no están. */
+function Routines({ parent, routines, suggestions }: { parent: string; routines: GardenRow<Routine>[]; suggestions: (Suggestion & { parent: string })[] }) {
+  const { t } = useI18n();
+  const { token } = theme.useToken();
+  const ui = useGardenUI();
+  const title = useRoutineTitle();
+  const missing = suggestions.filter((s) => !routines.some((r) => r.task === s.task && (s.task !== "sow" || r.species === s.species)));
+  return (
+    <Section
+      title={t("garden.routinesTitle")}
+      extra={
+        ui.manage && (
+          <Button icon={<Plus />} onClick={() => ui.addRoutine(parent)}>
+            {t("garden.addRoutine")}
+          </Button>
+        )
+      }
+    >
+      {routines.length > 0 ? (
+        <RoutineRows routines={routines} />
+      ) : (
+        <Typography.Text type="secondary">{t("garden.routinesEmpty")}</Typography.Text>
+      )}
+      {ui.manage && missing.length > 0 && (
+        <Flex vertical gap={token.marginXS}>
+          <Typography.Text type="secondary">{t("garden.suggestedHint")}</Typography.Text>
+          <Flex wrap gap={token.marginXS}>
+            {missing.map((s) => {
+              const Icon = TASK_META[s.task].icon;
+              return (
+                <Button
+                  key={s.task + (s.species ?? "")}
+                  icon={s.task === "sow" ? <Repeat /> : <Icon />}
+                  onClick={() => ui.addRoutine(s.parent, { task: s.task, every: s.every, months: s.months, species: s.species })}
+                >
+                  {`${title({ kind: "routine", parent: s.parent, task: s.task, every: s.every, species: s.species })} · ${t("garden.every", { count: s.every })}`}
+                </Button>
+              );
+            })}
+          </Flex>
+        </Flex>
+      )}
+    </Section>
+  );
+}
+
+function MoreActions({ parent, items }: { parent: string; items: Editor[] }) {
+  const { t } = useI18n();
+  const ui = useGardenUI();
+  return (
+    <Dropdown
+      trigger={["click"]}
+      menu={{
+        items: items.map((key) => ({ key, label: t(`garden.${key}` as "garden.note") })),
+        onClick: ({ key }) => ui.record(key as Editor, parent),
+      }}
+    >
+      <Button>{t("garden.moreActions")}</Button>
+    </Dropdown>
+  );
+}
+
+function PlaceBody({ place }: { place: GardenRow<Bed> }) {
+  const { t, locale } = useI18n();
+  const { token } = theme.useToken();
+  const ui = useGardenUI();
+  const actor = useCurrentUser();
+  const { rows } = ui;
+  const lawn = place.areaType === "lawn";
+  const lots = rows.filter((r): r is GardenRow<Lot> => r.kind === "lot" && r.parent === place.id);
+  const active = lots.filter((l) => l.stage !== "finished");
+  const finished = lots.filter((l) => l.stage === "finished");
+  const inner = rows.filter((r): r is GardenRow<Bed> => r.kind === "bed" && r.within === place.id);
+  const routines = rows.filter((r): r is GardenRow<Routine> => r.kind === "routine" && r.parent === place.id);
+  const cares = rows
+    .filter((r): r is GardenRow<Care> => r.kind === "care" && r.parent === place.id)
+    .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+  const m2 = areaM2(place);
+  const today = dayjs().format("YYYY-MM-DD");
+  const lotRow = (lot: GardenRow<Lot>, index: number, last: boolean) => {
+    const expected = expectedHarvest(lot);
+    return (
+      <ListRow
+        key={lot.id}
+        index={index}
+        divider={!last}
+        leading={<IconTile icon={Sprout} color={lot.stage === "finished" ? undefined : "green"} size={token.controlHeight} />}
+        title={[plantName(lot), lot.plantCount ? t("garden.plantsCountLabel", { n: lot.plantCount }) : ""].filter(Boolean).join(" · ")}
+        meta={
+          <>
+            <span>{isPerennial(lot) && lot.stage !== "finished" ? t("garden.lifecycle.perennial") : t(`garden.${lot.stage}`)}</span>
+            {expected && lot.stage !== "finished" && (
+              <span>{t("garden.expected", { date: new Date(expected + "T12:00:00").toLocaleDateString(locale) })}</span>
+            )}
+          </>
+        }
+        onOpen={() => ui.openDetail(lot.id)}
+      />
+    );
+  };
+
+  return (
+    <Flex vertical gap={token.marginLG}>
+      {(ui.manage || ui.helper) && (
+        <Flex wrap gap={token.marginXS}>
+          <Button type="primary" icon={<Droplets />} onClick={() => ui.water(place.id)}>
+            {t("garden.quickWater")}
+          </Button>
+          {lawn && ui.manage && (
+            <Button icon={<Scissors />} onClick={() => ui.record("mow", place.id)}>
+              {t("garden.mow")}
+            </Button>
+          )}
+          {ui.manage && (
+            <Button icon={<FlaskConical />} onClick={() => ui.record("apply", place.id)}>
+              {t("garden.applyAction")}
+            </Button>
+          )}
+          <Button icon={<Camera />} onClick={() => ui.record("photo", place.id)}>
+            {t("garden.photo")}
+          </Button>
+          {ui.manage && <MoreActions parent={place.id} items={["note", "pest", "prune", "thin", ...(lawn ? [] : ["mow" as const])]} />}
+        </Flex>
+      )}
+
+      <Routines
+        parent={place.id}
+        routines={routines}
+        suggestions={placeSuggestions(place.areaType).map((s) => ({ ...s, parent: place.id }))}
+      />
+
+      {!lawn || lots.length > 0 ? (
+        <Section
+          title={t("garden.detailPlants")}
+          extra={
+            ui.manage && (
+              <Button icon={<Sprout />} onClick={() => ui.addPlant({ placeId: place.id })}>
+                {t("garden.addHere")}
+              </Button>
+            )
+          }
+        >
+          {active.length > 0 ? (
+            <Card styles={{ body: { padding: 0 } }}>{active.map((lot, i) => lotRow(lot, i, i === active.length - 1))}</Card>
+          ) : (
+            <Typography.Text type="secondary">{t("garden.placeEmptyRow")}</Typography.Text>
+          )}
+          {finished.length > 0 && (
+            <Collapse
+              size="small"
+              items={[
+                {
+                  key: "finished",
+                  label: t("garden.finishedCount", { count: finished.length }),
+                  children: (
+                    <Card styles={{ body: { padding: 0 } }}>
+                      {finished.map((lot, i) => lotRow(lot, i, i === finished.length - 1))}
+                    </Card>
+                  ),
+                },
+              ]}
+            />
+          )}
+        </Section>
+      ) : null}
+
+      {(inner.length > 0 || place.areaType === "planter") && (
+        <Section
+          title={t("garden.detailInside")}
+          extra={
+            ui.manage && (
+              <Button icon={<Plus />} onClick={() => ui.addPlace({ within: place.id, areaType: "pot" })}>
+                {t("garden.addPlaceInside")}
+              </Button>
+            )
+          }
+        >
+          {inner.length > 0 ? (
+            <Card styles={{ body: { padding: 0 } }}>
+              {inner.map((p, i) => {
+                const meta = placeMeta(p.areaType);
+                const plants = rows.filter((r): r is GardenRow<Lot> => r.kind === "lot" && r.parent === p.id && r.stage !== "finished");
+                const due = rows
+                  .filter((r): r is GardenRow<Routine> => r.kind === "routine" && r.parent === p.id)
+                  .map((r) => nextDue(r, rows, today))
+                  .sort((a, b) => a.inDays - b.inDays)[0];
+                return (
+                  <ListRow
+                    key={p.id}
+                    index={i}
+                    divider={i < inner.length - 1}
+                    leading={<IconTile icon={meta.icon} color={meta.color} size={token.controlHeight} />}
+                    title={p.name}
+                    meta={
+                      <>
+                        <span>{plants.map(plantName).join(", ") || t("garden.placeEmptyRow")}</span>
+                        {due && <DueTag inDays={due.inDays} />}
+                      </>
+                    }
+                    onOpen={() => ui.openDetail(p.id)}
+                  />
+                );
+              })}
+            </Card>
+          ) : (
+            <Typography.Text type="secondary">{t("garden.insideEmpty")}</Typography.Text>
+          )}
+        </Section>
+      )}
+
+      <Section
+        title={t("garden.detailInfo")}
+        extra={
+          ui.manage && (
+            <Button icon={<Pencil />} onClick={() => ui.editPlace(place.id)}>
+              {t("garden.edit")}
+            </Button>
+          )
+        }
+      >
+        <Flex wrap gap={token.marginXXS}>
+          <Tag color="green">{t(placeMeta(place.areaType).label)}</Tag>
+          {m2 > 0 && (
+            <Tag>
+              {place.width} × {place.length} cm ·{" "}
+              {t("garden.surfaceM2", { m2: m2.toLocaleString(locale, { maximumFractionDigits: 2 }) })}
+            </Tag>
+          )}
+          {place.sun > 0 && <Tag>{t("garden.sunHours", { n: place.sun })}</Tag>}
+          {place.soil && <Tag>{place.soil}</Tag>}
+        </Flex>
+        {m2 === 0 && (lawn || routines.some((r) => r.task === "fertilize")) && (
+          <Callout tone="neutral">{t("garden.measureHint")}</Callout>
+        )}
+        {place.notes && (
+          <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
+            {place.notes}
+          </Typography.Paragraph>
+        )}
+      </Section>
+
+      <Section title={t("garden.care")}>
+        <Journal entries={cares} />
+      </Section>
+
+      {ui.manage && (
+        <>
+          <Divider style={{ margin: 0 }} />
+          <Popconfirm title={t("garden.deletePlaceConfirm")} onConfirm={() => ui.run(() => removePlace(actor, place.id))}>
+            <Button danger type="text" icon={<Trash2 />}>
+              {t("garden.deletePlace")}
+            </Button>
+          </Popconfirm>
+        </>
+      )}
+    </Flex>
+  );
+}
+
+function PlantBody({ lot }: { lot: GardenRow<Lot> }) {
+  const { t, locale } = useI18n();
+  const { token } = theme.useToken();
+  const ui = useGardenUI();
+  const actor = useCurrentUser();
+  const { rows } = ui;
+  const place = rows.find((r): r is GardenRow<Bed> => r.kind === "bed" && r.id === lot.parent);
+  const today = dayjs().format("YYYY-MM-DD");
+  const fmt = (date: string) => new Date(date + "T12:00:00").toLocaleDateString(locale);
+  const history = relevantLotHistory(rows, place, lot);
+  const crop = findCrop(lot.species);
+  const finished = lot.stage === "finished";
+  const perennial = isPerennial(lot);
+  const expected = expectedHarvest(lot);
+  const withheld = history
+    .filter((e) => e.action === "apply" && e.date <= today && (e.parent === lot.id || e.affectedLots?.includes(lot.id)))
+    .map((e) => harvestDate(e.date, e.waitDays ?? 0))
+    .sort()
+    .at(-1);
+  const picks = history.filter((e) => e.action === "pick");
+  const grams = picks.reduce((n, e) => n + (e.grams ?? 0), 0);
+  const units = picks.reduce((n, e) => n + (e.units ?? 0), 0);
+  const m2 = areaM2(lot);
+  // La siembra continua es del lugar: se muestran acá las del mismo cultivo.
+  const routines = rows.filter(
+    (r): r is GardenRow<Routine> =>
+      r.kind === "routine" &&
+      (r.parent === lot.id ||
+        (r.parent === lot.parent && r.task === "sow" && !!r.species && findCrop(r.species)?.id === crop?.id && !!crop)),
+  );
+  const neighbours = rows.filter(
+    (r): r is GardenRow<Lot> => r.kind === "lot" && r.parent === lot.parent && r.id !== lot.id && r.stage !== "finished",
+  );
+  const stages = rows
+    .filter((r): r is GardenRow<{ kind: "stageChange"; parent: string; stage: Stage; date: string }> => r.kind === "stageChange" && r.parent === lot.id)
+    .sort((a, b) => a.createdAt - b.createdAt);
+  const start = lot.propagation ? t(`garden.start.${lot.propagation}`) : t("garden.sown");
+  const suggestions = plantSuggestions(lot, ui.region).map((s) => ({ ...s, parent: s.task === "sow" ? lot.parent : lot.id }));
+  const extra: Editor[] = ["note", "pest", "prune", "thin", ...(picks.length ? (["taste"] as const) : [])];
+
+  return (
+    <Flex vertical gap={token.marginLG}>
+      <Flex vertical gap={token.marginXS}>
+        <Flex wrap gap={token.marginXXS}>
+          <Tag color={finished ? "default" : "blue"}>{t(`garden.${lot.stage}`)}</Tag>
+          <Tag>{t(`garden.lifecycle.${perennial ? "perennial" : "seasonal"}`)}</Tag>
+          {lot.plantCount && <Tag>{t("garden.plantsCountLabel", { n: lot.plantCount })}</Tag>}
+        </Flex>
+        {place && (
+          <Typography.Text>
+            {t("garden.inPlace")}{" "}
+            <Typography.Link onClick={() => ui.openDetail(place.id)}>
+              {[...ancestors(rows, place.id)].reverse().map((p) => p.name).concat(place.name).join(" › ")}
+            </Typography.Link>
+          </Typography.Text>
+        )}
+        <Typography.Text>{t("garden.startedHow", { how: start, date: fmt(lot.date) })}</Typography.Text>
+        {lot.transplant && <Typography.Text>{t("garden.transplantOn", { date: fmt(lot.transplant) })}</Typography.Text>}
+        {expected && !finished && (
+          <Typography.Text>
+            {t("garden.expected", { date: fmt(expected) })} ·{" "}
+            {dayjs(expected).diff(dayjs(today), "day") > 0
+              ? t("garden.daysLeft", { n: dayjs(expected).diff(dayjs(today), "day") })
+              : t("garden.readyToHarvest")}
+          </Typography.Text>
+        )}
+        {lot.notes && (
+          <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
+            {lot.notes}
+          </Typography.Paragraph>
+        )}
+      </Flex>
+
+      {withheld && withheld > today && (
+        <Callout tone="warning" title={t("garden.wait")}>
+          {t("garden.firstHarvest", { date: fmt(withheld) })}
+        </Callout>
+      )}
+
+      {!finished && (ui.manage || ui.helper) && (
+        <Flex wrap gap={token.marginXS}>
+          <Button type="primary" icon={<Droplets />} onClick={() => ui.water(lot.id)}>
+            {t("garden.quickWater")}
+          </Button>
+          <Button icon={<Camera />} onClick={() => ui.record("photo", lot.id)}>
+            {t("garden.photo")}
+          </Button>
+          {ui.manage && (
+            <>
+              {!perennial || crop ? (
+                <Button icon={<Utensils />} onClick={() => ui.record("pick", lot.id)}>
+                  {t("garden.pickAction")}
+                </Button>
+              ) : null}
+              <Button icon={<FlaskConical />} onClick={() => ui.record("apply", lot.id)}>
+                {t("garden.applyAction")}
+              </Button>
+              <Button icon={<ArrowRightLeft />} onClick={() => ui.move(lot.id)}>
+                {t("garden.moveAction")}
+              </Button>
+              <MoreActions parent={lot.id} items={extra} />
+            </>
+          )}
+        </Flex>
+      )}
+
+      {ui.manage && (
+        <Flex align="center" gap={token.marginXS} wrap>
+          <Typography.Text>{t("garden.stageNow", { stage: t(`garden.${lot.stage}`) })}</Typography.Text>
+          <Button size="small" onClick={() => ui.stage(lot.id)}>
+            {t("garden.advanceStage")}
+          </Button>
+        </Flex>
+      )}
+
+      {!finished && <Routines parent={lot.id} routines={routines} suggestions={suggestions} />}
+
+      {crop && !finished && (
+        <Section
+          title={t("garden.tips")}
+          extra={<Button onClick={() => ui.openCrop(crop)}>{t("garden.viewCrop")}</Button>}
+        >
+          <CropFacts crop={crop} region={ui.region} compact />
+        </Section>
+      )}
+
+      {neighbours.length > 0 && !finished && (
+        <Section title={t("garden.companionsTitle")}>
+          <Flex vertical gap={token.marginXS}>
+            {neighbours.map((other) => {
+              const match = pairing(lot.species, other.species);
+              return (
+                <Flex key={other.id} align="center" gap={token.marginXS} wrap>
+                  <Tag color={match.label === "garden.goodPair" ? "success" : match.label === "garden.badPair" ? "warning" : "default"}>
+                    {other.species} · {t(match.label)}
+                  </Tag>
+                  {match.guide && <Typography.Text>{t(match.guide)}</Typography.Text>}
+                  {match.source && (
+                    <Typography.Link href={match.source} target="_blank" rel="noreferrer">
+                      {t("garden.source")}
+                    </Typography.Link>
+                  )}
+                </Flex>
+              );
+            })}
+          </Flex>
+        </Section>
+      )}
+
+      {picks.length > 0 && (
+        <Section title={t("garden.harvestsTitle")}>
+          <Typography.Text strong>
+            {m2 > 0
+              ? t("garden.yield", {
+                  g: grams,
+                  u: units,
+                  rate: ((grams * 10000) / (lot.width * lot.length)).toLocaleString(locale, { maximumFractionDigits: 1 }),
+                })
+              : t("garden.yieldNoArea", { g: grams, u: units })}
+          </Typography.Text>
+        </Section>
+      )}
+
+      {stages.length > 0 && (
+        <Section title={t("garden.stageHistory")}>
+          <Flex wrap gap={token.marginXXS}>
+            {stages.map((s) => (
+              <Tag key={s.id}>
+                {fmt(s.date)} · {t(`garden.${s.stage}`)}
+              </Tag>
+            ))}
+          </Flex>
+        </Section>
+      )}
+
+      <Section title={t("garden.care")}>
+        <Journal entries={history} />
+      </Section>
+
+      {ui.manage && (
+        <>
+          <Divider style={{ margin: 0 }} />
+          <Flex wrap gap={token.marginXS}>
+            <Button icon={<Pencil />} onClick={() => ui.editPlant(lot.id)}>
+              {t("garden.edit")}
+            </Button>
+            <Popconfirm title={t("garden.deletePlantConfirm")} onConfirm={() => ui.run(() => removePlant(actor, lot.id))}>
+              <Button danger type="text" icon={<Trash2 />}>
+                {t("garden.deletePlant")}
+              </Button>
+            </Popconfirm>
+          </Flex>
+        </>
+      )}
+    </Flex>
+  );
+}
+
+/** Ficha de un lugar o de una planta: lo de todos los días arriba, la bitácora abajo. */
+export function GardenDetail({ id, onClose }: { id?: string; onClose: () => void }) {
+  const { t } = useI18n();
+  const { token } = theme.useToken();
+  const screens = Grid.useBreakpoint();
+  const ui = useGardenUI();
+  const row = ui.rows.find((r) => r.id === id);
+  const shown = row?.kind === "bed" || row?.kind === "lot" ? row : undefined;
+  const meta = shown?.kind === "bed" ? placeMeta(shown.areaType) : { icon: Sprout, color: "green" as const };
+  const container = shown?.kind === "bed" ? ancestors(ui.rows, shown.id)[0] : undefined;
+  return (
+    <Drawer
+      open={!!shown}
+      onClose={onClose}
+      size={screens.sm ? 520 : "100%"}
+      destroyOnHidden
+      title={
+        shown && (
+          <Flex align="center" gap={token.marginXS} style={{ minWidth: 0 }}>
+            <IconTile icon={meta.icon} color={meta.color} size={token.controlHeight} solid />
+            <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
+              {shown.kind === "bed" ? shown.name : plantName(shown)}
+            </span>
+            {shown.kind === "bed" && container && (
+              <Typography.Text type="secondary" ellipsis>
+                {t("garden.placeInside", { place: container.name })}
+              </Typography.Text>
+            )}
+          </Flex>
+        )
+      }
+    >
+      {shown && (
+        <Reveal key={shown.id}>
+          {shown.kind === "bed" ? <PlaceBody place={shown} /> : <PlantBody lot={shown} />}
+        </Reveal>
+      )}
+    </Drawer>
+  );
+}

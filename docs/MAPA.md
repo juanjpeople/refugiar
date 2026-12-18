@@ -39,7 +39,7 @@ Cada sección vive en `src/features/<sección>/` con `domain.ts` (reglas, sin Re
 | Recetas | `/recetas` (+ `ver`, `editar`, `semana`) | `features/recipes`, `features/comments` | `recipes`, `comments` | Hecho | [recetas](features/recetas.md) |
 | Calendario | `/calendario` | `features/calendar` | `events`, `houseSettings` `calendar` | Hecho. Los avisos de Android no se probaron en un teléfono | [calendario](features/calendario.md) |
 | Escuela | `/escuela` | `features/school` | `houseSettings` `school:<persona>` + eventos de clase | Hecho. Faltan los chicos reales en la casa de Juanjo | [escuela](features/escuela.md) |
-| Huerta y Jardín | `/huerta` | `features/garden` | `garden`, `photos` | Implementado en la tanda de Huerta. Pendiente de prueba en celular | [huerta](features/huerta.md) |
+| Huerta y Jardín | `/huerta` | `features/garden` | `garden`, `photos`, `inventory` (stock de insumos) | Huerta simple: lugares, plantas, rutinas e insumos con stock. Pendiente de prueba en celular | [huerta](features/huerta.md) |
 | Mascotas | `/mascotas` | `features/pets` | `houseSettings` `pet:<id>` | Hecho | [mascotas](features/mascotas.md) |
 | Proyectos | `/proyectos` (+ `ver`) | `features/projects` | `projects` | Hecho | [proyectos](features/proyectos.md) |
 | Emergencias | `/emergencias` (+ `imprimir`) | `features/emergency` | `houseSettings` `emergency:<sección>:<id>` | En PR #109, sin probar en la UI | [emergencias](features/emergencias.md) |
