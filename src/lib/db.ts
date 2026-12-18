@@ -261,6 +261,12 @@ export function declareSchema(target: Dexie, upTo = Infinity) {
       await state.delete("cursor");
     }
   });
+  // Huerta de ejemplo para las casas demo que ya existían (solo suma lo que falta).
+  if (upTo >= 21) target.version(21).stores({}).upgrade(async (tx) => {
+    if (!["RefugiarDemoDB", "RefugiarTestDB"].includes(target.name)) return;
+    const { addDemoGarden } = await Dexie.waitFor(import("@/features/demo/seed"));
+    await addDemoGarden(tx);
+  });
 }
 
 declareSchema(db);
