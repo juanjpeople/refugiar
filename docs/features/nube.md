@@ -13,6 +13,7 @@ La casa en varios dispositivos sin que el servidor pueda leerla.
 - **Sincronización en vivo** entre dispositivos, con fusión por campo y cantidades como diferencias.
 - **Tres niveles** para cada lista, proyecto, receta y evento: Familia, Adultos o Privado.
 - **Recuperación** con el kit, sin email. Lista de sesiones y revocación de dispositivos.
+- Los kits y sobres de antes del cambio de nombre (OpenDomus o Refugio) siguen abriendo: la app prueba primero la etiqueta actual y después las viejas. Al recuperar con un kit viejo, la contraseña y el kit nuevos ya quedan con la etiqueta actual. La contraseña de antes del 10/10/2026 no abre por sí sola: hay que entrar una vez con el kit.
 - **Sacar a alguien** de la casa rota las claves para los que quedan.
 - **Borrar la cuenta** desde Ajustes → Cuenta. Se borran la cuenta y las casas donde vive sola. De
   una casa compartida sale, y quedan solo su id y su clave pública de firma, para verificar sus

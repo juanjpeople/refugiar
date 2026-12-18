@@ -23,6 +23,8 @@ import {
   PASSKEY_PRF_SALT,
   recoverIdentity,
   recoveryProof,
+  LABEL_PREFIXES,
+  type LabelPrefix,
   rewrapIdentity,
   seal,
   sealEnvelope,
@@ -454,15 +456,29 @@ export async function removeMember(household: CloudHousehold, member: CloudMembe
  */
 export async function recoverAccount(input: { email: string; recoveryCode: string; password: string }): Promise<SignInResult & { recoveryCode: string }> {
   const email = input.email.trim();
-  let recoveryAuth: string;
   try {
-    recoveryAuth = await recoveryProof(input.recoveryCode);
+    await recoveryProof(input.recoveryCode);
   } catch {
     throw new ValidationError("errors.cloud.badKit");
   }
-  const keys = await api<{ encPublicKey: string; signPublicKey: string; recoveryPrivateKeys: string }>("POST", "/recovery/start", { email, recoveryAuth });
+  // Un kit de la época de OpenDomus (o Refugio) se deriva con otra etiqueta: si el actual no
+  // coincide, se prueba con las viejas. El kit nuevo que sale de acá ya usa la etiqueta actual.
+  type RecoveryKeys = { encPublicKey: string; signPublicKey: string; recoveryPrivateKeys: string };
+  let found: { keys: RecoveryKeys; recoveryAuth: string; prefix: LabelPrefix } | undefined;
+  for (const [index, prefix] of LABEL_PREFIXES.entries()) {
+    const recoveryAuth = await recoveryProof(input.recoveryCode, prefix);
+    try {
+      found = { keys: await api<RecoveryKeys>("POST", "/recovery/start", { email, recoveryAuth }), recoveryAuth, prefix };
+      break;
+    } catch (error) {
+      const mismatch = error instanceof CloudError && error.code === "recovery-failed";
+      if (!mismatch || index === LABEL_PREFIXES.length - 1) throw error;
+    }
+  }
+  if (!found) throw new CloudError("recovery-failed", 403);
+  const { keys, recoveryAuth, prefix } = found;
   const fresh = await derivePasswordKeys(email, input.password);
-  const recovered = await recoverIdentity(keys, input.recoveryCode, fresh.encKey);
+  const recovered = await recoverIdentity(keys, input.recoveryCode, fresh.encKey, prefix);
   await api("POST", "/recovery/complete", {
     email,
     recoveryAuth,
