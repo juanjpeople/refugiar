@@ -6,10 +6,23 @@ import { setSyncLink } from "@/lib/sync/middleware";
 import { resolveScope } from "@/lib/sync/scope";
 import { isAllowed } from "@/lib/sync/policy";
 import type { Change } from "@/lib/sync/merge";
-import { formatReadableDose, type Bed, type GardenRow } from "./domain";
-import { addGardenRecord, advanceStage, recordTransplant } from "./service";
+import { formatReadableDose, rowData, type Bed, type GardenRow, type Routine } from "./domain";
+import {
+  addGardenRecord,
+  addPlace,
+  addPlant,
+  addSupply,
+  changeStage,
+  doRoutine,
+  movePlant,
+  removeCare,
+  removePlace,
+  snoozeRoutine,
+  undoRoutine,
+} from "./service";
 import { helperAllowed } from "./helper-policy";
-import { neighbours, relevantLotHistory } from "./reference";
+import { relevantLotHistory } from "./reference";
+import { nextDue } from "./schedule";
 
 const adult = { id: "a", name: "Flor", role: "adult" } as const;
 const child = { id: "c", name: "Luca", role: "kid" } as const;
@@ -64,9 +77,10 @@ test("cantero, dosis por superficie y carencia histórica tras editar el product
     grams: 250,
     note: "",
   } as const;
-  await assert.rejects(addGardenRecord(adult, pick), { key: "garden.wait" });
+  // La carencia avisa en el formulario, pero no impide anotar lo que ya se cosechó.
+  await addGardenRecord(adult, pick);
   await addGardenRecord(adult, { ...pick, date: "2026-11-19" });
-  await advanceStage(adult, lot, "finished", "2026-11-21");
+  await changeStage(adult, lot, "finished", "2026-11-21");
   const next = await addGardenRecord(adult, {
     kind: "lot",
     species: "Lechuga",
@@ -93,8 +107,6 @@ test("cantero, dosis por superficie y carencia histórica tras editar el product
   await assert.rejects(addGardenRecord(child, pick), { key: "errors.permission" });
   assert.equal(await resolveScope("garden", { id: lot }, async () => undefined), "family");
   assert.equal((await db.syncRecords.get("garden|" + lot))?.pending, 1);
-  assert.equal(neighbours(rect, { ...rect, x: 100 }), true);
-  assert.equal(neighbours(rect, { ...rect, x: 100, y: 200 }), false);
 });
 
 test("una concesión infantil permite altas propias y confirmaciones de foto", () => {
@@ -212,13 +224,14 @@ test("césped, fertilizante por m², reproducción, trasplante y filtro de bitá
     width: 100,
     length: 100,
   });
-  await advanceStage(adult, tomatoId, "growth", "2026-11-15", { markTransplant: true });
+  await changeStage(adult, tomatoId, "growth", "2026-11-15", { markTransplant: true });
   let tomatoRow = await db.garden.get(tomatoId);
   assert.equal(tomatoRow?.kind === "lot" && tomatoRow.transplant, "2026-11-15");
   assert.equal(tomatoRow?.kind === "lot" && tomatoRow.propagation, "nurserySeed");
   assert.equal(tomatoRow?.kind === "lot" && tomatoRow.plantCount, 8);
 
-  await recordTransplant(adult, tomatoId, "2026-11-16");
+  // Trasplantar en el mismo lugar solo anota la fecha.
+  await movePlant(adult, tomatoId, { placeId: bedId, date: "2026-11-16" });
   tomatoRow = await db.garden.get(tomatoId);
   assert.equal(tomatoRow?.kind === "lot" && tomatoRow.transplant, "2026-11-16");
 
@@ -226,4 +239,128 @@ test("césped, fertilizante por m², reproducción, trasplante y filtro de bitá
   const bedRow = all.find((r): r is GardenRow<Bed> => r.kind === "bed" && r.id === bedId);
   const filtered = relevantLotHistory(all, bedRow, tomatoRow?.kind === "lot" ? tomatoRow : undefined);
   assert.equal(filtered.some((e) => e.product === "Previo"), false);
+});
+
+test("siembra continua: cada cuánto, meses, posponer y semillas del sobre", async () => {
+  const placeId = await addPlace(adult, { name: "Cajón de rabanitos", areaType: "planter" });
+  const packet = await addGardenRecord(adult, {
+    kind: "packet",
+    species: "Rabanito",
+    variety: "",
+    origin: "Vivero",
+    year: 2026,
+    count: 10,
+  });
+  const { routineId } = await addPlant(adult, {
+    species: "Rabanito",
+    date: "2026-11-01",
+    placeId,
+    lifecycle: "seasonal",
+    packet,
+    used: 4,
+    succession: { every: 15, months: [9, 10, 11, 12, 1, 2, 3] },
+  });
+  assert.ok(routineId);
+  let rows = await db.garden.toArray();
+  const routine = rows.find((r): r is GardenRow<Routine> => r.kind === "routine" && r.id === routineId)!;
+  assert.equal(routine.seeds, 4);
+  assert.deepEqual(nextDue(routine, rows, "2026-11-10"), { due: "2026-11-16", inDays: 6, last: "2026-11-01" });
+  // Fuera de sus meses, la próxima tanda pasa al primer mes activo.
+  assert.equal(nextDue({ ...routine, months: [9] }, rows, "2026-11-10").due, "2027-09-01");
+
+  await snoozeRoutine(adult, routineId, "2026-11-20");
+  rows = await db.garden.toArray();
+  const snoozed = rows.find((r): r is GardenRow<Routine> => r.kind === "routine" && r.id === routineId)!;
+  assert.equal(nextDue(snoozed, rows, "2026-11-16").due, "2026-11-20");
+
+  const done = await doRoutine(adult, routineId, "2026-11-20");
+  rows = await db.garden.toArray();
+  const batch = rows.find((r) => r.id === done.lotId);
+  assert.equal(batch?.kind === "lot" && batch.routineId, routineId);
+  assert.equal(batch?.kind === "lot" && batch.used, 4);
+  assert.equal(nextDue(snoozed, rows, "2026-11-20").due, "2026-12-05");
+  // Quedan 2 semillas: la tercera tanda no alcanza.
+  await assert.rejects(doRoutine(adult, routineId, "2026-12-05"), { key: "garden.packetShort" });
+  await undoRoutine(adult, done);
+  assert.equal(await db.garden.get(done.lotId!), undefined);
+  // Un lugar con plantas no se borra.
+  await assert.rejects(removePlace(adult, placeId), { key: "garden.placeNotEmpty" });
+});
+
+test("insumo con stock: la aplicación descuenta, corregir y borrar devuelven", async () => {
+  await db.containers.put({
+    id: "shed",
+    spaceId: "patio",
+    name: "Galpón",
+    kind: "box",
+    code: "GALP",
+    createdAt: 0,
+    updatedAt: 0,
+  } as never);
+  const productId = await addSupply(
+    adult,
+    { kind: "product", name: "Humus", category: "fertilizer", rate: 100, unit: "g/m²" },
+    { containerId: "shed", item: { name: "Humus", quantity: 2, unit: "kg", minThreshold: 0 } },
+  );
+  const product = await db.garden.get(productId);
+  const itemId = product?.kind === "product" ? product.inventoryId : undefined;
+  assert.ok(itemId);
+  const lawn = await addGardenRecord(adult, {
+    kind: "bed",
+    areaType: "lawn",
+    name: "Césped chico",
+    soil: "",
+    sun: 0,
+    x: 0,
+    y: 0,
+    width: 200,
+    length: 100,
+  });
+  const routineId = await addGardenRecord(adult, { kind: "routine", parent: lawn, task: "fertilize", every: 30, productId });
+  // 100 g/m² en 2 m²: 200 g salen del stock.
+  const done = await doRoutine(adult, routineId, "2026-11-20");
+  assert.equal((await db.inventory.get(itemId))?.quantity, 1.8);
+  const care = await db.garden.get(done.careId!);
+  assert.equal(care?.kind === "care" && care.stockTaken, 0.2);
+  assert.ok(care?.kind === "care");
+  const data = rowData(care);
+  await addGardenRecord(adult, { ...data, spent: 500, spentUnit: "gr", basis: undefined }, undefined, care.id);
+  assert.equal((await db.inventory.get(itemId))?.quantity, 1.5);
+  await assert.rejects(
+    addGardenRecord(adult, { ...data, spent: 1, spentUnit: "litros", basis: undefined }, undefined, care.id),
+    { key: "garden.stockUnit" },
+  );
+  assert.equal((await db.inventory.get(itemId))?.quantity, 1.5);
+  await removeCare(adult, care.id);
+  assert.equal((await db.inventory.get(itemId))?.quantity, 2);
+});
+
+test("repartir plantines del almácigo en macetas", async () => {
+  const { placeId: tray, lotId } = await addPlant(adult, {
+    species: "Tomate",
+    date: "2026-09-01",
+    newPlace: { name: "Almácigo", areaType: "tray" },
+    lifecycle: "seasonal",
+    propagation: "nurserySeed",
+    plantCount: 12,
+  });
+  const split = await movePlant(adult, lotId, { newPlace: { name: "Maceta 1", areaType: "pot" }, count: 3, date: "2026-10-01" });
+  const moved = await db.garden.get(split.lotId);
+  const rest = await db.garden.get(lotId);
+  assert.ok(moved?.kind === "lot" && rest?.kind === "lot");
+  assert.equal(moved.plantCount, 3);
+  assert.equal(moved.from, lotId);
+  assert.equal(moved.parent, split.placeId);
+  assert.equal(moved.stage, "seedling");
+  assert.equal(rest.plantCount, 9);
+  assert.equal(rest.parent, tray);
+  const log = (await db.garden.where("parent").equals(split.lotId).toArray()).find((r) => r.kind === "care");
+  assert.equal(log?.kind === "care" && log.action, "move");
+  assert.equal(log?.kind === "care" && log.fromPlace, tray);
+  // Todos los que quedan: la planta entera cambia de lugar.
+  const all = await movePlant(adult, lotId, { placeId: split.placeId, date: "2026-10-02" });
+  assert.equal(all.lotId, lotId);
+  const after = await db.garden.get(lotId);
+  assert.equal(after?.kind === "lot" && after.parent, split.placeId);
+  assert.equal(after?.kind === "lot" && after.transplant, "2026-10-02");
 });

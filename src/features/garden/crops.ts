@@ -61,6 +61,10 @@ export interface Crop {
   propagation: Propagation;
   /** Días orientativos desde la siembra hasta la primera cosecha. */
   days: number;
+  /** Planta permanente (aromáticas de mata, frutilla): no termina con la cosecha. */
+  perennial?: boolean;
+  /** Días entre tandas para la siembra escalonada, cuando la guía lo recomienda. */
+  succession?: number;
   /** Días en el almácigo antes del trasplante, si se hace almácigo. */
   nurseryDays?: number;
   /** Distancia entre plantas y entre hileras, en cm. */
@@ -379,6 +383,7 @@ export const crops: Crop[] = [
   },
   {
     id: "bean",
+    succession: 21,
     name: { es: "Poroto (chaucha)", en: "Bean" },
     aliases: ["poroto", "chaucha", "bean", "green bean", "judía"],
     group: "legume",
@@ -627,6 +632,7 @@ export const crops: Crop[] = [
   },
   {
     id: "radish",
+    succession: 15,
     name: { es: "Rabanito", en: "Radish" },
     aliases: ["radish", "rábano", "rabano"],
     group: "root",
@@ -952,6 +958,7 @@ export const crops: Crop[] = [
   },
   {
     id: "oregano",
+    perennial: true,
     kitchen: "oreganoGuide",
     name: { es: "Orégano", en: "Oregano" },
     aliases: ["oregano"],
@@ -985,6 +992,7 @@ export const crops: Crop[] = [
   },
   {
     id: "rosemary",
+    perennial: true,
     kitchen: "rosemaryGuide",
     name: { es: "Romero", en: "Rosemary" },
     aliases: ["rosemary"],
@@ -1016,6 +1024,7 @@ export const crops: Crop[] = [
   },
   {
     id: "strawberry",
+    perennial: true,
     name: { es: "Frutilla", en: "Strawberry" },
     aliases: ["strawberry", "fresa"],
     group: "fruit",
@@ -1207,4 +1216,21 @@ export function suggestedPlants(crop: Crop, width: number, length: number) {
     Math.max(1, Math.floor(a / crop.spacing.plant)) *
     Math.max(1, Math.floor(b / crop.spacing.row));
   return Math.max(fit(width, length), fit(length, width));
+}
+
+/**
+ * Cada cuántos días conviene sembrar otra tanda. Usa el dato de la guía; si no lo tiene, sugiere
+ * 15 días para los cultivos rápidos de hoja o raíz y 21 para el resto de los de siembra directa.
+ * Devuelve undefined en las permanentes y en lo que va por almácigo y trasplante.
+ */
+export function successionDays(crop: Crop): number | undefined {
+  if (crop.succession) return crop.succession;
+  if (crop.perennial || crop.propagation !== "directSeed") return undefined;
+  return crop.days <= 60 && (crop.group === "leaf" || crop.group === "root") ? 15 : 21;
+}
+
+/** Meses en que la guía marca siembra directa (o almácigo) en la región. */
+export function sowingMonths(crop: Crop, region: string): number[] {
+  const { windows } = cropWindows(crop, region);
+  return [...new Set([...(windows.direct ?? []), ...(windows.nursery ?? [])])].sort((a, b) => a - b);
 }

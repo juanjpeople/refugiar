@@ -1,21 +1,12 @@
 import type { MessageKey } from "@/i18n";
 import { findCrop } from "./crops";
-import type { Bed, Care, GardenRow, Lot, Rectangle } from "./domain";
+import type { Bed, Care, GardenRow, Lot } from "./domain";
 export const springGuide = "https://www.argentina.gob.ar/node/347616";
 export const planner =
   "https://www.argentina.gob.ar/sites/default/files/planifica_tu_huerta.pdf";
 const walnut =
   "https://hort.extension.wisc.edu/articles/black-walnut-toxicity/";
 
-export function neighbours(a: Rectangle, b: Rectangle) {
-  const horizontal =
-    (a.x + a.width === b.x || b.x + b.width === a.x) &&
-    Math.max(a.y, b.y) < Math.min(a.y + a.length, b.y + b.length);
-  const vertical =
-    (a.y + a.length === b.y || b.y + b.length === a.y) &&
-    Math.max(a.x, b.x) < Math.min(a.x + a.width, b.x + b.width);
-  return horizontal || vertical;
-}
 function speciesKey(name: string) {
   const species = name.trim().toLowerCase();
   return species === "black walnut"

@@ -6,7 +6,7 @@ import { roundQuantity } from "./quantity";
 import { ValidationError } from "@/lib/errors";
 
 /** Las unidades se guardan con este identificador y se traducen al mostrarse (`inventory.units.<id>`). */
-export const UNITS = ["unidades", "kg", "gr", "litros", "paquetes", "cajas", "metros"] as const;
+export const UNITS = ["unidades", "kg", "gr", "litros", "ml", "paquetes", "cajas", "metros"] as const;
 export type Unit = (typeof UNITS)[number];
 
 export function isUnit(value: string): value is Unit {

@@ -74,3 +74,4 @@ export { PlaceRadar, type RadarPoint } from "./PlaceRadar";
 export { StorageGuide } from "./StorageGuide";
 export { GardenMap } from "./GardenMap";
 export { SeasonBar, type SeasonSegment } from "./SeasonBar";
+export { DueTag } from "./DueTag";
