@@ -1,16 +1,18 @@
 "use client";
 
-import { Button, Card, Collapse, Flex, Tag, Typography, theme } from "antd";
+import { App, Button, Card, Collapse, Flex, Tag, Typography, theme } from "antd";
 import { useLiveQuery } from "dexie-react-hooks";
 import { AnimatePresence } from "framer-motion";
-import { Beaker, FlaskConical, Package, Pencil, Plus, Recycle, Sprout } from "lucide-react";
+import { Beaker, FlaskConical, Package, Pencil, Plus, Recycle, ShoppingCart, Sprout } from "lucide-react";
 import { useState } from "react";
 import { EmptyState, IconTile, ListRow, SectionHeader, StockTag } from "@/components/ui";
 import { Stagger, StaggerItem } from "@/components/motion";
 import { ItemDrawer } from "@/features/inventory/components/ItemDrawer";
 import { getStockStatus, type InventoryItem } from "@/features/inventory/domain";
 import { formatQuantity } from "@/features/inventory/format";
+import { addShoppingItem } from "@/features/shopping/service";
 import { useI18n } from "@/i18n";
+import { useCurrentUser } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { findCrop } from "../crops";
 import { supplyCategories, type FieldDefinition, type GardenRow, type Packet, type Preparation, type Product } from "../domain";
@@ -23,6 +25,8 @@ import { CATEGORY_COLOR, packetLeft, useGardenUI } from "./shared";
 export function SupplyList() {
   const { t, locale } = useI18n();
   const { token } = theme.useToken();
+  const { message } = App.useApp();
+  const actor = useCurrentUser();
   const ui = useGardenUI();
   const [stockOf, setStockOf] = useState<string | null>(null);
   const number = (value: number) => value.toLocaleString(locale, { maximumFractionDigits: 2 });
@@ -39,6 +43,10 @@ export function SupplyList() {
     async () => new Map((await db.inventory.bulkGet(linked)).flatMap((item): [string, InventoryItem][] => (item ? [[item.id, item]] : []))),
     [linked.join()],
   );
+  const onList = useLiveQuery(async () => {
+    const active = await db.shoppingList.filter((row) => !row.boughtAt && !!row.inventoryItemId).toArray();
+    return new Set(active.map((row) => row.inventoryItemId!));
+  }, []);
   const groups = supplyCategories
     .map((category) => ({
       category,
@@ -109,7 +117,29 @@ export function SupplyList() {
                           openLabel={t(item ? "garden.viewStock" : "garden.edit")}
                           trailing={
                             ui.manage && (
-                              <Button type="text" icon={<Pencil aria-hidden />} aria-label={t("garden.edit")} onClick={() => ui.addSupply(p.id)} />
+                              <Flex gap={token.marginXXS} align="center">
+                                {item && getStockStatus(item) !== "ok" && (
+                                  onList?.has(item.id) ? (
+                                    <Tag color="blue" variant="filled" style={{ marginInlineEnd: 0 }}>
+                                      {t("garden.alreadyInShopping")}
+                                    </Tag>
+                                  ) : (
+                                    <Button
+                                      size="small"
+                                      icon={<ShoppingCart aria-hidden />}
+                                      onClick={() => {
+                                        const qty = Math.max(1, Math.ceil((item.minThreshold ?? 1) - item.quantity));
+                                        void ui
+                                          .run(() => addShoppingItem(actor, { name: item.name, quantity: qty, unit: item.unit, inventoryItemId: item.id }), true)
+                                          .then((ok) => ok && message.success(t("garden.addedToShopping")));
+                                      }}
+                                    >
+                                      {t("garden.addToShopping")}
+                                    </Button>
+                                  )
+                                )}
+                                <Button type="text" icon={<Pencil aria-hidden />} aria-label={t("garden.edit")} onClick={() => ui.addSupply(p.id)} />
+                              </Flex>
                             )
                           }
                         />

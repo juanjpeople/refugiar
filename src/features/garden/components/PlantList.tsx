@@ -1,16 +1,57 @@
 "use client";
 
-import { Button, Card, Flex, Input, Modal, Tag, Typography, theme } from "antd";
+import { Button, Card, Col, Flex, Input, Modal, Row, Segmented, Tag, Typography, theme } from "antd";
 import dayjs from "dayjs";
 import { AnimatePresence } from "framer-motion";
-import { Map as MapIcon, Plus, Sprout } from "lucide-react";
+import { Droplets, LayoutGrid, List, Map as MapIcon, Plus, Sprout, Utensils } from "lucide-react";
 import { useState } from "react";
 import { Stagger, StaggerItem } from "@/components/motion";
 import { DueTag, EmptyState, FilterChips, GardenMap, IconTile, ListRow } from "@/components/ui";
+import { useObjectUrl, usePhoto } from "@/features/media/hooks";
 import { useI18n } from "@/i18n";
-import { areaM2, expectedHarvest, isPerennial, overlaps, type Bed, type GardenRow, type Lot, type Routine } from "../domain";
+import { areaM2, coverEntry, expectedHarvest, isPerennial, overlaps, type Bed, type GardenRow, type Lot, type Routine } from "../domain";
 import { nextDue } from "../schedule";
-import { placeMeta, plantName, useGardenUI } from "./shared";
+import { GardenThumb, placeMeta, plantName, useGardenUI } from "./shared";
+
+type ViewMode = "cards" | "list";
+
+function PlantCardCover({ photoId, alt, icon, color }: { photoId?: string; alt: string; icon: ReturnType<typeof placeMeta>["icon"]; color?: ReturnType<typeof placeMeta>["color"] }) {
+  const { token } = theme.useToken();
+  const full = usePhoto(photoId, "blob");
+  const thumb = usePhoto(photoId, "thumb");
+  const src = useObjectUrl(full ?? thumb, photoId ? photoId + ":card" : "");
+  if (src) {
+    return (
+      <img
+        src={src}
+        alt={alt}
+        style={{
+          width: "100%",
+          aspectRatio: "4 / 3",
+          objectFit: "cover",
+          display: "block",
+          borderTopLeftRadius: token.borderRadiusLG,
+          borderTopRightRadius: token.borderRadiusLG,
+        }}
+      />
+    );
+  }
+  return (
+    <Flex
+      align="center"
+      justify="center"
+      style={{
+        width: "100%",
+        aspectRatio: "4 / 3",
+        background: token.colorFillAlter,
+        borderTopLeftRadius: token.borderRadiusLG,
+        borderTopRightRadius: token.borderRadiusLG,
+      }}
+    >
+      <IconTile icon={icon} color={color} size={token.controlHeightLG * 1.4} />
+    </Flex>
+  );
+}
 
 type Filter = "active" | "seasonal" | "perennial" | "finished" | "all";
 
@@ -29,6 +70,7 @@ export function PlantList() {
   const { rows } = ui;
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("active");
+  const [view, setView] = useState<ViewMode>("cards");
   const [map, setMap] = useState(false);
   const today = dayjs().format("YYYY-MM-DD");
   const places = rows.filter((r): r is GardenRow<Bed> => r.kind === "bed");
@@ -67,16 +109,25 @@ export function PlantList() {
     const expected = expectedHarvest(lot);
     const left = expected ? dayjs(expected).diff(dayjs(today), "day") : undefined;
     const task = nextTask(lot.id);
+    const photo = coverEntry(rows, lot.id);
     return (
       <div key={lot.id} style={{ paddingInlineStart: depth * token.paddingLG }}>
         <ListRow
           index={index}
-          leading={<IconTile icon={Sprout} color={lot.stage === "finished" ? undefined : "green"} size={token.controlHeight} />}
+          leading={
+            <GardenThumb
+              photoId={photo?.photoId}
+              alt={plantName(lot)}
+              icon={Sprout}
+              color={lot.stage === "finished" ? undefined : "green"}
+              size={token.controlHeight + token.marginXXS}
+            />
+          }
           title={[plantName(lot), lot.plantCount ? t("garden.plantsCountLabel", { n: lot.plantCount }) : ""].filter(Boolean).join(" · ")}
           onOpen={() => ui.openDetail(lot.id)}
           meta={
             <>
-              <Tag color={lot.stage === "finished" ? "default" : "blue"} style={{ marginInlineEnd: 0 }}>
+              <Tag color={lot.stage === "finished" ? "default" : lot.stage === "harvest" ? "success" : "blue"} style={{ marginInlineEnd: 0 }}>
                 {isPerennial(lot) && lot.stage !== "finished" ? t("garden.lifecycle.perennial") : t(`garden.${lot.stage}`)}
               </Tag>
               {task && <DueTag inDays={task.inDays} />}
@@ -97,28 +148,48 @@ export function PlantList() {
     const own = visibleLots(place);
     const task = nextTask(place.id);
     const m2 = areaM2(place);
+    const photo = coverEntry(rows, place.id);
     return [
       <div key={place.id} style={{ paddingInlineStart: depth * token.paddingLG }}>
         <ListRow
-          leading={<IconTile icon={meta.icon} color={meta.color} size={token.controlHeightLG} />}
+          leading={
+            <GardenThumb
+              photoId={photo?.photoId}
+              alt={place.name}
+              icon={meta.icon}
+              color={meta.color}
+              size={token.controlHeightLG + token.marginXS}
+            />
+          }
           title={place.name}
           onOpen={() => ui.openDetail(place.id)}
           meta={
             <>
               <span>{t(meta.label)}</span>
               {m2 > 0 && <span>{t("garden.surfaceM2", { m2: m2.toLocaleString(locale, { maximumFractionDigits: 1 }) })}</span>}
+              {place.sun > 0 && <span>{t("garden.sunHours", { n: place.sun })}</span>}
               {task && <DueTag inDays={task.inDays} />}
               {own.length === 0 && children(place.id).length === 0 && <span>{t("garden.placeEmptyRow")}</span>}
             </>
           }
           trailing={
-            ui.manage && (
-              <Button
-                type="text"
-                icon={<Plus />}
-                aria-label={t("garden.addHere")}
-                onClick={() => ui.addPlant({ placeId: place.id })}
-              />
+            (ui.manage || ui.helper) && (
+              <Flex gap={token.marginXXS}>
+                <Button
+                  type="text"
+                  icon={<Droplets aria-hidden />}
+                  aria-label={t("garden.quickWater")}
+                  onClick={() => ui.water(place.id)}
+                />
+                {ui.manage && (
+                  <Button
+                    type="text"
+                    icon={<Plus aria-hidden />}
+                    aria-label={t("garden.addHere")}
+                    onClick={() => ui.addPlant({ placeId: place.id })}
+                  />
+                )}
+              </Flex>
             )
           }
         />
@@ -139,9 +210,15 @@ export function PlantList() {
       ).plots
     : measured;
 
+  const visibleAllLots = lots.filter((l) => {
+    if (!keep(l)) return false;
+    const place = places.find((p) => p.id === l.parent);
+    return (place && placeMatches(place)) || lotMatches(l);
+  });
+
   return (
     <Flex vertical gap={token.margin}>
-      <Flex gap={token.marginXS} wrap>
+      <Flex gap={token.marginXS} wrap align="center">
         <Input.Search
           allowClear
           style={{ flex: "1 1 220px" }}
@@ -149,6 +226,14 @@ export function PlantList() {
           placeholder={t("garden.plantsSearch")}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
+        />
+        <Segmented
+          value={view}
+          onChange={(v) => setView(v as ViewMode)}
+          options={[
+            { value: "cards", icon: <LayoutGrid aria-hidden />, label: t("garden.viewCards") },
+            { value: "list", icon: <List aria-hidden />, label: t("garden.viewList") },
+          ]}
         />
         {measured.length > 0 && (
           <Button icon={<MapIcon />} onClick={() => setMap(true)}>
@@ -189,6 +274,82 @@ export function PlantList() {
         <Card>
           <EmptyState icon={Sprout} title={t("garden.plantsNoMatch")} />
         </Card>
+      ) : view === "cards" ? (
+        <Stagger>
+          <Row gutter={[token.marginSM, token.marginSM]}>
+            {visibleAllLots.map((lot) => {
+              const place = places.find((p) => p.id === lot.parent);
+              const meta = placeMeta(place?.areaType);
+              const photo = coverEntry(rows, lot.id);
+              const expected = expectedHarvest(lot);
+              const left = expected ? dayjs(expected).diff(dayjs(today), "day") : undefined;
+              const task = nextTask(lot.id) ?? (place ? nextTask(place.id) : undefined);
+              const finished = lot.stage === "finished";
+              const canHarvest = ui.manage && !finished && lot.stage === "harvest";
+              return (
+                <Col key={lot.id} xs={12} sm={8} md={6}>
+                  <StaggerItem style={{ height: "100%" }}>
+                    <Card
+                      hoverable
+                      onClick={() => ui.openDetail(lot.id)}
+                      cover={<PlantCardCover photoId={photo?.photoId} alt={plantName(lot)} icon={Sprout} color={finished ? undefined : meta.color} />}
+                      styles={{ body: { padding: token.paddingSM } }}
+                      style={{ height: "100%", display: "flex", flexDirection: "column" }}
+                    >
+                      <Flex vertical gap={token.marginXXS} style={{ flex: 1 }}>
+                        <Typography.Text strong ellipsis>
+                          {plantName(lot)}
+                        </Typography.Text>
+                        {place && (
+                          <Typography.Text type="secondary" ellipsis style={{ fontSize: token.fontSizeSM }}>
+                            {place.name}
+                          </Typography.Text>
+                        )}
+                        <Flex wrap gap={token.marginXXS} style={{ marginTop: token.marginXXS }}>
+                          <Tag color={finished ? "default" : lot.stage === "harvest" ? "success" : "blue"} style={{ marginInlineEnd: 0 }}>
+                            {isPerennial(lot) && !finished ? t("garden.lifecycle.perennial") : t(`garden.${lot.stage}`)}
+                          </Tag>
+                          {task && <DueTag inDays={task.inDays} />}
+                        </Flex>
+                        {!finished && left !== undefined && (
+                          <Typography.Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
+                            {left > 0 ? t("garden.daysLeft", { n: left }) : t("garden.readyToHarvest")}
+                          </Typography.Text>
+                        )}
+                        {(ui.manage || ui.helper) && !finished && (
+                          <Flex gap={token.marginXXS} style={{ marginTop: token.marginXS }}>
+                            <Button
+                              size="small"
+                              icon={<Droplets aria-hidden />}
+                              aria-label={t("garden.quickWater")}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                ui.water(lot.id);
+                              }}
+                            />
+                            {canHarvest && (
+                              <Button
+                                size="small"
+                                type="primary"
+                                icon={<Utensils aria-hidden />}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  ui.record("pick", lot.id);
+                                }}
+                              >
+                                {t("garden.pickAction")}
+                              </Button>
+                            )}
+                          </Flex>
+                        )}
+                      </Flex>
+                    </Card>
+                  </StaggerItem>
+                </Col>
+              );
+            })}
+          </Row>
+        </Stagger>
       ) : (
         <Stagger style={{ display: "flex", flexDirection: "column", gap: token.marginSM }}>
           {blocks.map(({ root, nodes }) => (

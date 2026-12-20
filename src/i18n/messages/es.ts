@@ -504,7 +504,21 @@ export const es = {
     "preparationsEmpty": "Todavía no hay preparados.",
     "inspectOnDate": "revisar el {date}",
     "fieldsTitle": "Campos propios de la bitácora",
-    "fieldsHint": "Sumá datos propios a los registros. Por ejemplo, el pH o la altura."
+    "fieldsHint": "Sumá datos propios a los registros. Por ejemplo, el pH o la altura.",
+    "statPlaces": "Lugares",
+    "statActive": "Activas",
+    "statDue": "Para hoy",
+    "statHarvested": "Cosechado",
+    "progressLabel": "Día {elapsed} de {total}",
+    "rainTitle": "Lluvia prevista",
+    "rainText": "El pronóstico guardado marca {mm} mm para el {date}. Podés posponer el riego afuera.",
+    "viewList": "Lista",
+    "viewCards": "Tarjetas",
+    "photosTimeline": "Evolución en fotos",
+    "inRecipes": "En tus recetas",
+    "addToShopping": "Sumar a compras",
+    "addedToShopping": "Sumado a la lista de compras.",
+    "alreadyInShopping": "Ya en compras"
   },
   sharing: {
     guestLimit: "Esta lista alcanzó el cupo de cambios. Conserva la última versión. Vas a poder marcar de nuevo a partir de: {date}.",

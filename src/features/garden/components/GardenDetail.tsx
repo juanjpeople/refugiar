@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Card, Collapse, Divider, Drawer, Dropdown, Flex, Grid, Image, Popconfirm, Tag, Typography, theme } from "antd";
+import { Button, Card, Collapse, Divider, Drawer, Dropdown, Flex, Grid, Image, Popconfirm, Progress, Tag, Typography, theme } from "antd";
 import dayjs from "dayjs";
 import {
   ArrowRightLeft,
@@ -17,11 +17,14 @@ import {
   X,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
+import Link from "next/link";
 import { Reveal } from "@/components/motion";
-import { Callout, DueTag, IconTile, ListRow, PhotoCover } from "@/components/ui";
-import { useEnsurePhoto, useObjectUrl, usePhotos } from "@/features/media/hooks";
+import { Callout, DueTag, ListRow, PhotoCover } from "@/components/ui";
+import { useEnsurePhoto, useObjectUrl, usePhoto, usePhotos } from "@/features/media/hooks";
 import { useI18n } from "@/i18n";
 import { useCurrentUser } from "@/lib/auth/session";
+import { db } from "@/lib/db";
 import { findCrop } from "../crops";
 import {
   ancestors,
@@ -44,7 +47,7 @@ import { CropFacts } from "./CropCard";
 import { Journal } from "./Journal";
 import type { Editor } from "./RecordForm";
 import { RoutineRows, useRoutineTitle } from "./RoutineRows";
-import { placeMeta, plantName, TASK_META, useGardenUI } from "./shared";
+import { GardenThumb, placeMeta, plantName, TASK_META, useGardenUI } from "./shared";
 
 function Section({ title, extra, children }: { title: ReactNode; extra?: ReactNode; children: ReactNode }) {
   const { token } = theme.useToken();
@@ -58,6 +61,90 @@ function Section({ title, extra, children }: { title: ReactNode; extra?: ReactNo
       </Flex>
       {children}
     </Flex>
+  );
+}
+
+function plainText(value: string) {
+  return value.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase();
+}
+
+/** Tira cronológica de fotos (de la más vieja a la más nueva) para ver cómo creció. */
+function PhotoTimeline({ entries }: { entries: GardenRow<Care>[] }) {
+  const { t, locale } = useI18n();
+  const { token } = theme.useToken();
+  const photos = entries
+    .filter((e) => e.photoId)
+    .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt);
+  if (photos.length < 2) return null;
+  const fmt = (date: string) =>
+    new Date(date + "T12:00:00").toLocaleDateString(locale, { day: "numeric", month: "short" });
+  return (
+    <Section title={t("garden.photosTimeline")}>
+      <Flex gap={token.marginXS} style={{ overflowX: "auto", paddingBottom: token.paddingXXS }}>
+        {photos.map((entry) => (
+          <TimelinePhoto key={entry.id} photoId={entry.photoId!} date={fmt(entry.date)} note={entry.note} />
+        ))}
+      </Flex>
+    </Section>
+  );
+}
+
+function TimelinePhoto({ photoId, date, note }: { photoId: string; date: string; note?: string }) {
+  const { token } = theme.useToken();
+  const thumb = usePhoto(photoId, "thumb");
+  const full = usePhoto(photoId, "blob");
+  const thumbUrl = useObjectUrl(thumb, photoId + ":thumb");
+  const fullUrl = useObjectUrl(full ?? thumb, photoId + ":full");
+  if (!thumbUrl) return null;
+  return (
+    <Flex vertical gap={token.marginXXS} style={{ flexShrink: 0, width: 108 }}>
+      <Image
+        src={thumbUrl}
+        alt={note || date}
+        width={108}
+        height={81}
+        preview={{ src: fullUrl ?? thumbUrl }}
+        style={{
+          width: 108,
+          height: 81,
+          objectFit: "cover",
+          borderRadius: token.borderRadiusLG,
+          border: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
+          display: "block",
+        }}
+      />
+      <Typography.Text type="secondary" ellipsis style={{ fontSize: token.fontSizeSM }}>
+        {date}
+      </Typography.Text>
+    </Flex>
+  );
+}
+
+/** Recetas de la casa que nombran la especie entre sus ingredientes. */
+function RelatedRecipes({ species }: { species: string }) {
+  const { t } = useI18n();
+  const { token } = theme.useToken();
+  const needle = plainText(species.trim().split(/\s+/)[0] ?? "");
+  const matches = useLiveQuery(async () => {
+    if (needle.length < 3) return [];
+    const all = await db.recipes.toArray();
+    return all
+      .filter((r) => r.ingredients.some((i) => plainText(i.name).includes(needle)))
+      .slice(0, 6);
+  }, [needle]);
+  if (!matches?.length) return null;
+  return (
+    <Section title={t("garden.inRecipes")}>
+      <Flex wrap gap={token.marginXS}>
+        {matches.map((recipe) => (
+          <Link key={recipe.id} href={`/recetas/ver?id=${encodeURIComponent(recipe.id)}`}>
+            <Tag color="green" style={{ cursor: "pointer", marginInlineEnd: 0 }}>
+              {recipe.name}
+            </Tag>
+          </Link>
+        ))}
+      </Flex>
+    </Section>
   );
 }
 
@@ -147,7 +234,15 @@ function PlaceBody({ place, cover }: { place: GardenRow<Bed>; cover?: string }) 
         key={lot.id}
         index={index}
         divider={!last}
-        leading={<IconTile icon={Sprout} color={lot.stage === "finished" ? undefined : "green"} size={token.controlHeight} />}
+        leading={
+          <GardenThumb
+            photoId={coverEntry(rows, lot.id)?.photoId}
+            alt={plantName(lot)}
+            icon={Sprout}
+            color={lot.stage === "finished" ? undefined : "green"}
+            size={token.controlHeight + token.marginXXS}
+          />
+        }
         title={[plantName(lot), lot.plantCount ? t("garden.plantsCountLabel", { n: lot.plantCount }) : ""].filter(Boolean).join(" · ")}
         meta={
           <>
@@ -252,7 +347,15 @@ function PlaceBody({ place, cover }: { place: GardenRow<Bed>; cover?: string }) 
                     key={p.id}
                     index={i}
                     divider={i < inner.length - 1}
-                    leading={<IconTile icon={meta.icon} color={meta.color} size={token.controlHeight} />}
+                    leading={
+                      <GardenThumb
+                        photoId={coverEntry(rows, p.id)?.photoId}
+                        alt={p.name}
+                        icon={meta.icon}
+                        color={meta.color}
+                        size={token.controlHeight + token.marginXXS}
+                      />
+                    }
                     title={p.name}
                     meta={
                       <>
@@ -270,6 +373,8 @@ function PlaceBody({ place, cover }: { place: GardenRow<Bed>; cover?: string }) 
           )}
         </Section>
       )}
+
+      <PhotoTimeline entries={cares} />
 
       <Section title={t("garden.care")}>
         <Journal entries={cares} cover={cover} onCover={(photoId) => ui.run(() => setCover(actor, place.id, photoId))} />
@@ -359,6 +464,8 @@ function PlantBody({ lot, cover }: { lot: GardenRow<Lot>; cover?: string }) {
   const start = lot.propagation ? t(`garden.start.${lot.propagation}`) : t("garden.sown");
   const suggestions = plantSuggestions(lot, ui.region).map((s) => ({ ...s, parent: s.task === "sow" ? lot.parent : lot.id }));
   const extra: Editor[] = ["note", "pest", "prune", "thin", ...(picks.length ? (["taste"] as const) : [])];
+  const elapsed = Math.max(0, dayjs(today).diff(dayjs(lot.date), "day"));
+  const pct = !perennial && lot.days > 0 ? Math.min(100, Math.round((elapsed / lot.days) * 100)) : undefined;
 
   return (
     <Flex vertical gap={token.marginLG}>
@@ -366,12 +473,28 @@ function PlantBody({ lot, cover }: { lot: GardenRow<Lot>; cover?: string }) {
         <Typography.Text>{t("garden.startedHow", { how: start, date: fmt(lot.date) })}</Typography.Text>
         {lot.transplant && <Typography.Text>{t("garden.transplantOn", { date: fmt(lot.transplant) })}</Typography.Text>}
         {expected && !finished && (
-          <Typography.Text>
-            {t("garden.expected", { date: fmt(expected) })} ·{" "}
-            {dayjs(expected).diff(dayjs(today), "day") > 0
-              ? t("garden.daysLeft", { n: dayjs(expected).diff(dayjs(today), "day") })
-              : t("garden.readyToHarvest")}
-          </Typography.Text>
+          <Flex vertical gap={token.marginXXS}>
+            <Typography.Text>
+              {t("garden.expected", { date: fmt(expected) })} ·{" "}
+              {dayjs(expected).diff(dayjs(today), "day") > 0
+                ? t("garden.daysLeft", { n: dayjs(expected).diff(dayjs(today), "day") })
+                : t("garden.readyToHarvest")}
+            </Typography.Text>
+            {pct !== undefined && (
+              <Flex align="center" gap={token.marginXS}>
+                <Progress
+                  percent={pct}
+                  showInfo={false}
+                  size="small"
+                  status={pct >= 100 ? "success" : "active"}
+                  style={{ flex: 1, marginBottom: 0 }}
+                />
+                <Typography.Text type="secondary">
+                  {t("garden.progressLabel", { elapsed: Math.min(elapsed, lot.days), total: lot.days })}
+                </Typography.Text>
+              </Flex>
+            )}
+          </Flex>
         )}
         {lot.notes && (
           <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
@@ -437,6 +560,10 @@ function PlantBody({ lot, cover }: { lot: GardenRow<Lot>; cover?: string }) {
           </Typography.Text>
         </Section>
       )}
+
+      <RelatedRecipes species={lot.species} />
+
+      <PhotoTimeline entries={history} />
 
       <Section title={t("garden.care")}>
         <Journal entries={history} cover={cover} onCover={(photoId) => ui.run(() => setCover(actor, lot.id, photoId))} />
