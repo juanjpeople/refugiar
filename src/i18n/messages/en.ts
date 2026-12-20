@@ -499,7 +499,12 @@ export const en: Messages = {
     "preparationsEmpty": "No preparations yet.",
     "inspectOnDate": "check on {date}",
     "fieldsTitle": "Custom log fields",
-    "fieldsHint": "Add your own data to records. For example, pH or height."
+    "fieldsHint": "Add your own data to records. For example, pH or height.",
+    "statPlaces": "Places",
+    "statActive": "Active",
+    "statDue": "Due today",
+    "statHarvested": "Harvested",
+    "progressLabel": "Day {elapsed} of {total}"
   },
   sharing: {
     guestLimit: "This list reached its change quota and kept its last version. You can check items again after: {date}.",

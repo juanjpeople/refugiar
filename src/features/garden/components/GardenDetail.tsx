@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Card, Collapse, Divider, Drawer, Dropdown, Flex, Grid, Image, Popconfirm, Tag, Typography, theme } from "antd";
+import { Button, Card, Collapse, Divider, Drawer, Dropdown, Flex, Grid, Image, Popconfirm, Progress, Tag, Typography, theme } from "antd";
 import dayjs from "dayjs";
 import {
   ArrowRightLeft,
@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Reveal } from "@/components/motion";
-import { Callout, DueTag, IconTile, ListRow, PhotoCover } from "@/components/ui";
+import { Callout, DueTag, ListRow, PhotoCover } from "@/components/ui";
 import { useEnsurePhoto, useObjectUrl, usePhotos } from "@/features/media/hooks";
 import { useI18n } from "@/i18n";
 import { useCurrentUser } from "@/lib/auth/session";
@@ -44,7 +44,7 @@ import { CropFacts } from "./CropCard";
 import { Journal } from "./Journal";
 import type { Editor } from "./RecordForm";
 import { RoutineRows, useRoutineTitle } from "./RoutineRows";
-import { placeMeta, plantName, TASK_META, useGardenUI } from "./shared";
+import { GardenThumb, placeMeta, plantName, TASK_META, useGardenUI } from "./shared";
 
 function Section({ title, extra, children }: { title: ReactNode; extra?: ReactNode; children: ReactNode }) {
   const { token } = theme.useToken();
@@ -147,7 +147,15 @@ function PlaceBody({ place, cover }: { place: GardenRow<Bed>; cover?: string }) 
         key={lot.id}
         index={index}
         divider={!last}
-        leading={<IconTile icon={Sprout} color={lot.stage === "finished" ? undefined : "green"} size={token.controlHeight} />}
+        leading={
+          <GardenThumb
+            photoId={coverEntry(rows, lot.id)?.photoId}
+            alt={plantName(lot)}
+            icon={Sprout}
+            color={lot.stage === "finished" ? undefined : "green"}
+            size={token.controlHeight + token.marginXXS}
+          />
+        }
         title={[plantName(lot), lot.plantCount ? t("garden.plantsCountLabel", { n: lot.plantCount }) : ""].filter(Boolean).join(" · ")}
         meta={
           <>
@@ -252,7 +260,15 @@ function PlaceBody({ place, cover }: { place: GardenRow<Bed>; cover?: string }) 
                     key={p.id}
                     index={i}
                     divider={i < inner.length - 1}
-                    leading={<IconTile icon={meta.icon} color={meta.color} size={token.controlHeight} />}
+                    leading={
+                      <GardenThumb
+                        photoId={coverEntry(rows, p.id)?.photoId}
+                        alt={p.name}
+                        icon={meta.icon}
+                        color={meta.color}
+                        size={token.controlHeight + token.marginXXS}
+                      />
+                    }
                     title={p.name}
                     meta={
                       <>
@@ -359,6 +375,8 @@ function PlantBody({ lot, cover }: { lot: GardenRow<Lot>; cover?: string }) {
   const start = lot.propagation ? t(`garden.start.${lot.propagation}`) : t("garden.sown");
   const suggestions = plantSuggestions(lot, ui.region).map((s) => ({ ...s, parent: s.task === "sow" ? lot.parent : lot.id }));
   const extra: Editor[] = ["note", "pest", "prune", "thin", ...(picks.length ? (["taste"] as const) : [])];
+  const elapsed = Math.max(0, dayjs(today).diff(dayjs(lot.date), "day"));
+  const pct = !perennial && lot.days > 0 ? Math.min(100, Math.round((elapsed / lot.days) * 100)) : undefined;
 
   return (
     <Flex vertical gap={token.marginLG}>
@@ -366,12 +384,28 @@ function PlantBody({ lot, cover }: { lot: GardenRow<Lot>; cover?: string }) {
         <Typography.Text>{t("garden.startedHow", { how: start, date: fmt(lot.date) })}</Typography.Text>
         {lot.transplant && <Typography.Text>{t("garden.transplantOn", { date: fmt(lot.transplant) })}</Typography.Text>}
         {expected && !finished && (
-          <Typography.Text>
-            {t("garden.expected", { date: fmt(expected) })} ·{" "}
-            {dayjs(expected).diff(dayjs(today), "day") > 0
-              ? t("garden.daysLeft", { n: dayjs(expected).diff(dayjs(today), "day") })
-              : t("garden.readyToHarvest")}
-          </Typography.Text>
+          <Flex vertical gap={token.marginXXS}>
+            <Typography.Text>
+              {t("garden.expected", { date: fmt(expected) })} ·{" "}
+              {dayjs(expected).diff(dayjs(today), "day") > 0
+                ? t("garden.daysLeft", { n: dayjs(expected).diff(dayjs(today), "day") })
+                : t("garden.readyToHarvest")}
+            </Typography.Text>
+            {pct !== undefined && (
+              <Flex align="center" gap={token.marginXS}>
+                <Progress
+                  percent={pct}
+                  showInfo={false}
+                  size="small"
+                  status={pct >= 100 ? "success" : "active"}
+                  style={{ flex: 1, marginBottom: 0 }}
+                />
+                <Typography.Text type="secondary">
+                  {t("garden.progressLabel", { elapsed: Math.min(elapsed, lot.days), total: lot.days })}
+                </Typography.Text>
+              </Flex>
+            )}
+          </Flex>
         )}
         {lot.notes && (
           <Typography.Paragraph type="secondary" style={{ margin: 0 }}>

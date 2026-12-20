@@ -3,14 +3,14 @@
 import { Button, Card, Flex, Input, Modal, Tag, Typography, theme } from "antd";
 import dayjs from "dayjs";
 import { AnimatePresence } from "framer-motion";
-import { Map as MapIcon, Plus, Sprout } from "lucide-react";
+import { Droplets, Map as MapIcon, Plus, Sprout } from "lucide-react";
 import { useState } from "react";
 import { Stagger, StaggerItem } from "@/components/motion";
-import { DueTag, EmptyState, FilterChips, GardenMap, IconTile, ListRow } from "@/components/ui";
+import { DueTag, EmptyState, FilterChips, GardenMap, ListRow } from "@/components/ui";
 import { useI18n } from "@/i18n";
-import { areaM2, expectedHarvest, isPerennial, overlaps, type Bed, type GardenRow, type Lot, type Routine } from "../domain";
+import { areaM2, coverEntry, expectedHarvest, isPerennial, overlaps, type Bed, type GardenRow, type Lot, type Routine } from "../domain";
 import { nextDue } from "../schedule";
-import { placeMeta, plantName, useGardenUI } from "./shared";
+import { GardenThumb, placeMeta, plantName, useGardenUI } from "./shared";
 
 type Filter = "active" | "seasonal" | "perennial" | "finished" | "all";
 
@@ -67,16 +67,25 @@ export function PlantList() {
     const expected = expectedHarvest(lot);
     const left = expected ? dayjs(expected).diff(dayjs(today), "day") : undefined;
     const task = nextTask(lot.id);
+    const photo = coverEntry(rows, lot.id);
     return (
       <div key={lot.id} style={{ paddingInlineStart: depth * token.paddingLG }}>
         <ListRow
           index={index}
-          leading={<IconTile icon={Sprout} color={lot.stage === "finished" ? undefined : "green"} size={token.controlHeight} />}
+          leading={
+            <GardenThumb
+              photoId={photo?.photoId}
+              alt={plantName(lot)}
+              icon={Sprout}
+              color={lot.stage === "finished" ? undefined : "green"}
+              size={token.controlHeight + token.marginXXS}
+            />
+          }
           title={[plantName(lot), lot.plantCount ? t("garden.plantsCountLabel", { n: lot.plantCount }) : ""].filter(Boolean).join(" · ")}
           onOpen={() => ui.openDetail(lot.id)}
           meta={
             <>
-              <Tag color={lot.stage === "finished" ? "default" : "blue"} style={{ marginInlineEnd: 0 }}>
+              <Tag color={lot.stage === "finished" ? "default" : lot.stage === "harvest" ? "success" : "blue"} style={{ marginInlineEnd: 0 }}>
                 {isPerennial(lot) && lot.stage !== "finished" ? t("garden.lifecycle.perennial") : t(`garden.${lot.stage}`)}
               </Tag>
               {task && <DueTag inDays={task.inDays} />}
@@ -97,28 +106,48 @@ export function PlantList() {
     const own = visibleLots(place);
     const task = nextTask(place.id);
     const m2 = areaM2(place);
+    const photo = coverEntry(rows, place.id);
     return [
       <div key={place.id} style={{ paddingInlineStart: depth * token.paddingLG }}>
         <ListRow
-          leading={<IconTile icon={meta.icon} color={meta.color} size={token.controlHeightLG} />}
+          leading={
+            <GardenThumb
+              photoId={photo?.photoId}
+              alt={place.name}
+              icon={meta.icon}
+              color={meta.color}
+              size={token.controlHeightLG + token.marginXS}
+            />
+          }
           title={place.name}
           onOpen={() => ui.openDetail(place.id)}
           meta={
             <>
               <span>{t(meta.label)}</span>
               {m2 > 0 && <span>{t("garden.surfaceM2", { m2: m2.toLocaleString(locale, { maximumFractionDigits: 1 }) })}</span>}
+              {place.sun > 0 && <span>{t("garden.sunHours", { n: place.sun })}</span>}
               {task && <DueTag inDays={task.inDays} />}
               {own.length === 0 && children(place.id).length === 0 && <span>{t("garden.placeEmptyRow")}</span>}
             </>
           }
           trailing={
-            ui.manage && (
-              <Button
-                type="text"
-                icon={<Plus />}
-                aria-label={t("garden.addHere")}
-                onClick={() => ui.addPlant({ placeId: place.id })}
-              />
+            (ui.manage || ui.helper) && (
+              <Flex gap={token.marginXXS}>
+                <Button
+                  type="text"
+                  icon={<Droplets aria-hidden />}
+                  aria-label={t("garden.quickWater")}
+                  onClick={() => ui.water(place.id)}
+                />
+                {ui.manage && (
+                  <Button
+                    type="text"
+                    icon={<Plus aria-hidden />}
+                    aria-label={t("garden.addHere")}
+                    onClick={() => ui.addPlant({ placeId: place.id })}
+                  />
+                )}
+              </Flex>
             )
           }
         />

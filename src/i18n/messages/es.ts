@@ -504,7 +504,12 @@ export const es = {
     "preparationsEmpty": "Todavía no hay preparados.",
     "inspectOnDate": "revisar el {date}",
     "fieldsTitle": "Campos propios de la bitácora",
-    "fieldsHint": "Sumá datos propios a los registros. Por ejemplo, el pH o la altura."
+    "fieldsHint": "Sumá datos propios a los registros. Por ejemplo, el pH o la altura.",
+    "statPlaces": "Lugares",
+    "statActive": "Activas",
+    "statDue": "Para hoy",
+    "statHarvested": "Cosechado",
+    "progressLabel": "Día {elapsed} de {total}"
   },
   sharing: {
     guestLimit: "Esta lista alcanzó el cupo de cambios. Conserva la última versión. Vas a poder marcar de nuevo a partir de: {date}.",

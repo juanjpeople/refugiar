@@ -4,11 +4,11 @@ import { Button, Card, Dropdown, Typography, theme } from "antd";
 import dayjs from "dayjs";
 import { AnimatePresence } from "framer-motion";
 import { Check, EllipsisVertical } from "lucide-react";
-import { DueTag, IconTile, ListRow } from "@/components/ui";
+import { DueTag, ListRow } from "@/components/ui";
 import { useI18n } from "@/i18n";
-import type { GardenRow, Product, Routine } from "../domain";
+import { coverEntry, type GardenRow, type Product, type Routine } from "../domain";
 import { nextDue } from "../schedule";
-import { monthsLabel, TASK_META, targetName, useGardenUI } from "./shared";
+import { GardenThumb, monthsLabel, TASK_META, targetName, useGardenUI } from "./shared";
 
 /** Título de una rutina: la tarea y, si hace falta, qué se siembra o el nombre propio. */
 export function useRoutineTitle() {
@@ -55,12 +55,21 @@ export function RoutineRows({
           // Un ayudante solo riega plantas y lugares; lo demás lo anota un adulto.
           const canDo = ui.manage || (ui.helper && routine.task === "water");
           const season = monthsLabel(routine.months, locale, (from, to) => t("garden.monthsRange", { from, to }));
+          const photo = showTarget ? coverEntry(ui.rows, routine.parent) : undefined;
           return (
             <ListRow
               key={routine.id}
               index={index}
               divider={index < sorted.length - 1}
-              leading={<IconTile icon={meta.icon} color={meta.color} size={token.controlHeightLG} />}
+              leading={
+                <GardenThumb
+                  photoId={photo?.photoId}
+                  alt={targetName(ui.rows, routine.parent) || title(routine)}
+                  icon={meta.icon}
+                  color={meta.color}
+                  size={token.controlHeightLG}
+                />
+              }
               title={title(routine)}
               onOpen={
                 showTarget

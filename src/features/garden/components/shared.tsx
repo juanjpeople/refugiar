@@ -22,6 +22,8 @@ import {
 } from "lucide-react";
 import { Button, Flex, Select, theme } from "antd";
 import { createContext, useContext } from "react";
+import { IconTile } from "@/components/ui";
+import { useObjectUrl, usePhoto } from "@/features/media/hooks";
 import { useI18n } from "@/i18n";
 import type { MessageKey } from "@/i18n";
 import type { AppearanceColor } from "@/lib/appearance";
@@ -74,6 +76,48 @@ export const CATEGORY_COLOR: Record<SupplyCategory, AppearanceColor> = {
 
 export function placeMeta(areaType: AreaType | undefined) {
   return PLACE_META[areaType ?? "bed"] ?? PLACE_META.bed;
+}
+
+/**
+ * Miniatura de foto de una planta o lugar. Si todavía no hay foto (o no cargó),
+ * cae con naturalidad en el IconTile del sistema visual.
+ */
+export function GardenThumb({
+  photoId,
+  alt,
+  icon,
+  color,
+  size,
+  solid,
+}: {
+  photoId?: string;
+  alt: string;
+  icon: LucideIcon;
+  color?: AppearanceColor;
+  size: number;
+  solid?: boolean;
+}) {
+  const { token } = theme.useToken();
+  const thumb = usePhoto(photoId, "thumb");
+  const url = useObjectUrl(thumb, photoId ? photoId + ":thumb" : "");
+  if (!url) return <IconTile icon={icon} color={color} size={size} solid={solid} />;
+  return (
+    <img
+      src={url}
+      alt={alt}
+      width={size}
+      height={size}
+      style={{
+        width: size,
+        height: size,
+        flexShrink: 0,
+        objectFit: "cover",
+        borderRadius: token.borderRadiusLG,
+        border: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
+        display: "block",
+      }}
+    />
+  );
 }
 
 export function plantName(lot: Pick<Lot, "species" | "variety">) {

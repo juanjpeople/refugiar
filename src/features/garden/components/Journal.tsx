@@ -28,8 +28,15 @@ function JournalPhoto({ id, eventId }: { id: string; eventId: string }) {
     <Flex vertical align="start" gap={token.marginXXS}>
       <Image
         src={thumb ?? undefined}
-        width={token.controlHeightLG * 2}
+        width={token.controlHeightLG * 3}
+        height={Math.round(token.controlHeightLG * 2.25)}
         alt={t("garden.photos")}
+        style={{
+          objectFit: "cover",
+          borderRadius: token.borderRadiusLG,
+          border: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
+          display: "block",
+        }}
         preview={{ src: full ?? thumb ?? undefined, open, onOpenChange: setOpen }}
       />
       {photo && !photo.uploaded && getSyncLink() && (
