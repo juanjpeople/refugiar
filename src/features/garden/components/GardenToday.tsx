@@ -3,7 +3,7 @@
 import { Button, Card, Col, Flex, Row, Typography, theme } from "antd";
 import dayjs from "dayjs";
 import { useLiveQuery } from "dexie-react-hooks";
-import { ArrowRight, CalendarCheck, CalendarDays, ListChecks, Plus, Snowflake, Sprout } from "lucide-react";
+import { ArrowRight, CalendarCheck, CalendarDays, CloudRain, ListChecks, Plus, Snowflake, Sprout, Utensils } from "lucide-react";
 import { Stagger, StaggerItem } from "@/components/motion";
 import { Callout, SectionHeader, StatTile } from "@/components/ui";
 import { useBriefStore } from "@/features/brief/store";
@@ -23,6 +23,7 @@ interface Item {
   date: string;
   text: string;
   open?: () => void;
+  harvestLotId?: string;
 }
 
 /**
@@ -47,12 +48,17 @@ export function GardenToday({
   const fmt = (date: string) =>
     new Date(date + "T12:00:00").toLocaleDateString(locale, { day: "numeric", month: "long" });
   const brief = useBriefStore();
-  // Heladas en los próximos 3 días, del pronóstico que guardó Inicio (sin pedir nada a Internet acá).
+  // Heladas en los próximos 3 días y lluvia hoy/mañana, del pronóstico que guardó Inicio (sin pedir nada a Internet acá).
+  const tomorrow = dayjs(today).add(1, "day").format("YYYY-MM-DD");
   const frost =
     brief.weather?.city === brief.city
       ? brief.weather.days?.find(
           (d) => d.date >= today && d.date <= dayjs(today).add(3, "day").format("YYYY-MM-DD") && d.min <= 2,
         )
+      : undefined;
+  const rain =
+    brief.weather?.city === brief.city
+      ? brief.weather.days?.find((d) => (d.date === today || d.date === tomorrow) && d.rain >= 5)
       : undefined;
   const beds = rows.filter((r): r is GardenRow<Bed> => r.kind === "bed");
   const cares = rows.filter((r): r is GardenRow<Care> => r.kind === "care");
@@ -88,7 +94,13 @@ export function GardenToday({
       items.push({ key: lot.id + ":w", date: wait, open, text: t("garden.todayWait", { crop: name, bed: bed.name, date: fmt(wait) }) });
     const expected = expectedHarvest(lot);
     if (!wait && expected && expected <= soon && !own.some((e) => e.action === "pick"))
-      items.push({ key: lot.id + ":h", date: expected, open, text: t("garden.todayHarvest", { crop: name, bed: bed.name, date: fmt(expected) }) });
+      items.push({
+        key: lot.id + ":h",
+        date: expected,
+        open,
+        harvestLotId: lot.id,
+        text: t("garden.todayHarvest", { crop: name, bed: bed.name, date: fmt(expected) }),
+      });
   }
   for (const p of rows.filter(
     (r): r is GardenRow<Preparation> => r.kind === "preparation" && (r.status === "started" || r.status === "curing"),
@@ -177,6 +189,14 @@ export function GardenToday({
         </StaggerItem>
       )}
 
+      {rain && (
+        <StaggerItem>
+          <Callout tone="neutral" icon={CloudRain} title={t("garden.rainTitle")}>
+            {t("garden.rainText", { date: fmt(rain.date), mm: Math.round(rain.rain) })}
+          </Callout>
+        </StaggerItem>
+      )}
+
       {items.length > 0 && (
         <StaggerItem>
           <Card>
@@ -185,11 +205,18 @@ export function GardenToday({
               {items.map((item) => (
                 <Flex key={item.key} justify="space-between" align="center" gap={token.marginXS} wrap>
                   <Typography.Text>{item.text}</Typography.Text>
-                  {item.open && (
-                    <Button type="link" icon={<ArrowRight />} onClick={item.open}>
-                      {t("garden.openLot")}
-                    </Button>
-                  )}
+                  <Flex gap={token.marginXXS} align="center">
+                    {ui.manage && item.harvestLotId && (
+                      <Button size="small" icon={<Utensils aria-hidden />} onClick={() => ui.record("pick", item.harvestLotId!)}>
+                        {t("garden.pickAction")}
+                      </Button>
+                    )}
+                    {item.open && (
+                      <Button type="link" icon={<ArrowRight aria-hidden />} onClick={item.open}>
+                        {t("garden.openLot")}
+                      </Button>
+                    )}
+                  </Flex>
                 </Flex>
               ))}
             </Flex>

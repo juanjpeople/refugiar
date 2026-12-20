@@ -504,7 +504,16 @@ export const en: Messages = {
     "statActive": "Active",
     "statDue": "Due today",
     "statHarvested": "Harvested",
-    "progressLabel": "Day {elapsed} of {total}"
+    "progressLabel": "Day {elapsed} of {total}",
+    "rainTitle": "Rain forecast",
+    "rainText": "The saved forecast shows {mm} mm for {date}. You can skip outdoor watering.",
+    "viewList": "List",
+    "viewCards": "Cards",
+    "photosTimeline": "Photo timeline",
+    "inRecipes": "In your recipes",
+    "addToShopping": "Add to shopping",
+    "addedToShopping": "Added to the shopping list.",
+    "alreadyInShopping": "On shopping list"
   },
   sharing: {
     guestLimit: "This list reached its change quota and kept its last version. You can check items again after: {date}.",

@@ -17,11 +17,14 @@ import {
   X,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
+import Link from "next/link";
 import { Reveal } from "@/components/motion";
 import { Callout, DueTag, ListRow, PhotoCover } from "@/components/ui";
-import { useEnsurePhoto, useObjectUrl, usePhotos } from "@/features/media/hooks";
+import { useEnsurePhoto, useObjectUrl, usePhoto, usePhotos } from "@/features/media/hooks";
 import { useI18n } from "@/i18n";
 import { useCurrentUser } from "@/lib/auth/session";
+import { db } from "@/lib/db";
 import { findCrop } from "../crops";
 import {
   ancestors,
@@ -58,6 +61,90 @@ function Section({ title, extra, children }: { title: ReactNode; extra?: ReactNo
       </Flex>
       {children}
     </Flex>
+  );
+}
+
+function plainText(value: string) {
+  return value.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase();
+}
+
+/** Tira cronológica de fotos (de la más vieja a la más nueva) para ver cómo creció. */
+function PhotoTimeline({ entries }: { entries: GardenRow<Care>[] }) {
+  const { t, locale } = useI18n();
+  const { token } = theme.useToken();
+  const photos = entries
+    .filter((e) => e.photoId)
+    .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt);
+  if (photos.length < 2) return null;
+  const fmt = (date: string) =>
+    new Date(date + "T12:00:00").toLocaleDateString(locale, { day: "numeric", month: "short" });
+  return (
+    <Section title={t("garden.photosTimeline")}>
+      <Flex gap={token.marginXS} style={{ overflowX: "auto", paddingBottom: token.paddingXXS }}>
+        {photos.map((entry) => (
+          <TimelinePhoto key={entry.id} photoId={entry.photoId!} date={fmt(entry.date)} note={entry.note} />
+        ))}
+      </Flex>
+    </Section>
+  );
+}
+
+function TimelinePhoto({ photoId, date, note }: { photoId: string; date: string; note?: string }) {
+  const { token } = theme.useToken();
+  const thumb = usePhoto(photoId, "thumb");
+  const full = usePhoto(photoId, "blob");
+  const thumbUrl = useObjectUrl(thumb, photoId + ":thumb");
+  const fullUrl = useObjectUrl(full ?? thumb, photoId + ":full");
+  if (!thumbUrl) return null;
+  return (
+    <Flex vertical gap={token.marginXXS} style={{ flexShrink: 0, width: 108 }}>
+      <Image
+        src={thumbUrl}
+        alt={note || date}
+        width={108}
+        height={81}
+        preview={{ src: fullUrl ?? thumbUrl }}
+        style={{
+          width: 108,
+          height: 81,
+          objectFit: "cover",
+          borderRadius: token.borderRadiusLG,
+          border: `${token.lineWidth}px solid ${token.colorBorderSecondary}`,
+          display: "block",
+        }}
+      />
+      <Typography.Text type="secondary" ellipsis style={{ fontSize: token.fontSizeSM }}>
+        {date}
+      </Typography.Text>
+    </Flex>
+  );
+}
+
+/** Recetas de la casa que nombran la especie entre sus ingredientes. */
+function RelatedRecipes({ species }: { species: string }) {
+  const { t } = useI18n();
+  const { token } = theme.useToken();
+  const needle = plainText(species.trim().split(/\s+/)[0] ?? "");
+  const matches = useLiveQuery(async () => {
+    if (needle.length < 3) return [];
+    const all = await db.recipes.toArray();
+    return all
+      .filter((r) => r.ingredients.some((i) => plainText(i.name).includes(needle)))
+      .slice(0, 6);
+  }, [needle]);
+  if (!matches?.length) return null;
+  return (
+    <Section title={t("garden.inRecipes")}>
+      <Flex wrap gap={token.marginXS}>
+        {matches.map((recipe) => (
+          <Link key={recipe.id} href={`/recetas/ver?id=${encodeURIComponent(recipe.id)}`}>
+            <Tag color="green" style={{ cursor: "pointer", marginInlineEnd: 0 }}>
+              {recipe.name}
+            </Tag>
+          </Link>
+        ))}
+      </Flex>
+    </Section>
   );
 }
 
@@ -287,6 +374,8 @@ function PlaceBody({ place, cover }: { place: GardenRow<Bed>; cover?: string }) 
         </Section>
       )}
 
+      <PhotoTimeline entries={cares} />
+
       <Section title={t("garden.care")}>
         <Journal entries={cares} cover={cover} onCover={(photoId) => ui.run(() => setCover(actor, place.id, photoId))} />
       </Section>
@@ -471,6 +560,10 @@ function PlantBody({ lot, cover }: { lot: GardenRow<Lot>; cover?: string }) {
           </Typography.Text>
         </Section>
       )}
+
+      <RelatedRecipes species={lot.species} />
+
+      <PhotoTimeline entries={history} />
 
       <Section title={t("garden.care")}>
         <Journal entries={history} cover={cover} onCover={(photoId) => ui.run(() => setCover(actor, lot.id, photoId))} />
