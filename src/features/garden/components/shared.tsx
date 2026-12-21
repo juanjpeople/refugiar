@@ -171,6 +171,7 @@ export function monthsLabel(months: number[] | undefined, locale: string, range:
 }
 
 export interface PlantPrefill {
+  grown?: boolean;
   species?: string;
   placeId?: string;
   lifecycle?: "seasonal" | "perennial";
@@ -198,6 +199,7 @@ export interface GardenUI {
   record: (editor: Editor, parentId: string, options?: { id?: string; prefill?: Record<string, unknown> }) => void;
   move: (lotId: string) => void;
   stage: (lotId: string) => void;
+  activity: (ids?: string[], action?: "water") => void;
   water: (parentId: string) => void;
   done: (routine: GardenRow<Routine>) => void;
   snooze: (routine: GardenRow<Routine>, days: number) => void;

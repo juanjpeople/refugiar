@@ -23,7 +23,7 @@ import {
   type GardenRow,
   type Product,
 } from "../domain";
-import { addGardenRecord } from "../service";
+import { addGardenRecord, recordGroup } from "../service";
 import { targetName, useGardenUI } from "./shared";
 
 export type Editor = "packet" | "article" | "field" | "preparation" | "window" | Action;
@@ -54,6 +54,8 @@ export function waitUntil(rows: GardenRow[], lotId: string) {
 export function RecordForm({
   editor,
   parentId,
+  group,
+  onGroup,
   initial,
   suggested,
   cameraFile,
@@ -62,6 +64,8 @@ export function RecordForm({
 }: {
   editor: Editor;
   parentId: string;
+  group?: string[];
+  onGroup?: (ids: string[]) => void;
   initial?: GardenRow;
   /** Valores iniciales sugeridos para un registro nuevo (por ejemplo, desde una ficha). */
   suggested?: Record<string, unknown>;
@@ -105,7 +109,7 @@ export function RecordForm({
   const harvests = rows.filter((r) => r.kind === "care" && r.action === "pick" && r.parent === parentId);
   const areaUnit = !!product?.unit?.endsWith("/m²");
   const place = parent?.kind === "lot" ? rows.find((r) => r.id === parent.parent) : parent;
-  const parentArea = Number(
+  const parentArea = group && group.length > 1 ? 0 : Number(
     (parent?.kind === "lot" && !parent.loose ? areaM2(parent) : place?.kind === "bed" ? areaM2(place) : 0).toFixed(2),
   );
   const pickWait = editor === "pick" ? waitUntil(rows, parentId) : undefined;
@@ -141,7 +145,11 @@ export function RecordForm({
       onCancel={() => !busy && close()}
       onOk={() => form.submit()}
     >
-      {care && parent && <Typography.Paragraph strong>{targetName(rows, parentId)}</Typography.Paragraph>}
+      {group && group.length > 1 ? (
+        <Callout tone="neutral" title={group.map((id) => targetName(rows, id)).join(" · ")}>
+          {t("garden.eachTarget")}
+        </Callout>
+      ) : care && parent && <Typography.Paragraph strong>{targetName(rows, parentId)}</Typography.Paragraph>}
       <Form
         form={form}
         layout="vertical"
@@ -191,6 +199,12 @@ export function RecordForm({
                 ...(editor === "packet" ? { variety: values.variety ?? "" } : {}),
               };
           if (editor === "field") delete (data as Record<string, unknown>).unitLabel;
+          if (group && onGroup) {
+            const ids = await ui.run(() => recordGroup(actor, group, data as Care), true);
+            setBusy(false);
+            if (ids) onGroup(ids);
+            return;
+          }
           const id = await ui.run(() =>
             addGardenRecord(actor, data as GardenData, editor === "photo" ? (file ?? cameraFile) : undefined, initial?.id),
           );

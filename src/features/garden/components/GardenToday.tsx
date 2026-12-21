@@ -3,7 +3,7 @@
 import { Button, Card, Col, Flex, Row, Typography, theme } from "antd";
 import dayjs from "dayjs";
 import { useLiveQuery } from "dexie-react-hooks";
-import { ArrowRight, CalendarCheck, CalendarDays, CloudRain, ListChecks, Plus, Snowflake, Sprout, Utensils } from "lucide-react";
+import { ArrowRight, Droplets, CalendarCheck, CalendarDays, CloudRain, ListChecks, Plus, Snowflake, Sprout, Utensils } from "lucide-react";
 import { Stagger, StaggerItem } from "@/components/motion";
 import { Callout, SectionHeader, StatTile } from "@/components/ui";
 import { useBriefStore } from "@/features/brief/store";
@@ -124,39 +124,18 @@ export function GardenToday({
   const sow = cropsForMonth(region, month);
   const toSow = [...new Map([...sow.direct, ...sow.nursery, ...sow.transplant].map((c) => [c.id, c])).values()] as Crop[];
   const monthName = new Date(2020, month - 1, 1).toLocaleString(locale, { month: "long" });
-  const activeLots = rows.filter((r): r is GardenRow<Lot> => r.kind === "lot" && r.stage !== "finished");
-  const totalGrams = cares.filter((c) => c.action === "pick").reduce((sum, c) => sum + (c.grams ?? 0), 0);
-  const harvestedKg = totalGrams >= 1000;
-  const harvestedValue = harvestedKg ? Number((totalGrams / 1000).toFixed(1)) : totalGrams;
+  const watering = [...new Set(due.filter((r) => r.task === "water").map((r) => r.parent))];
 
   return (
     <Stagger style={{ display: "flex", flexDirection: "column", gap: token.margin }}>
       <StaggerItem>
-        <Row gutter={[token.marginSM, token.marginSM]}>
-          <Col xs={12} sm={6}>
-            <StatTile label={t("garden.statDue")} value={due.length} tone={due.length > 0 ? "warning" : "success"} />
-          </Col>
-          <Col xs={12} sm={6}>
-            <StatTile label={t("garden.statActive")} value={activeLots.length} tone="success" />
-          </Col>
-          <Col xs={12} sm={6}>
-            <StatTile label={t("garden.statPlaces")} value={beds.length} tone="neutral" />
-          </Col>
-          <Col xs={12} sm={6}>
-            <StatTile
-              label={t("garden.statHarvested")}
-              value={harvestedValue}
-              suffix={harvestedKg ? "kg" : "g"}
-              format={(n) => n.toLocaleString(locale, { maximumFractionDigits: harvestedKg ? 1 : 0 })}
-              tone="primary"
-            />
-          </Col>
-        </Row>
-      </StaggerItem>
-
-      <StaggerItem>
         <Card>
           <SectionHeader icon={ListChecks} color="green" title={t("garden.todoTitle")} description={t("garden.todoDescription")} />
+          {watering.length > 1 && (ui.manage || ui.helper) && (
+            <Button icon={<Droplets />} style={{ marginBottom: token.marginSM }} onClick={() => ui.activity(watering, "water")}>
+              {t("garden.waterGroup", { n: watering.length })}
+            </Button>
+          )}
           {due.length > 0 ? (
             <RoutineRows routines={due} showTarget today={today} />
           ) : (
@@ -164,8 +143,8 @@ export function GardenToday({
               <Typography.Text strong>{t("garden.todoEmpty")}</Typography.Text>
               <Typography.Text type="secondary">{t("garden.todoEmptyHint")}</Typography.Text>
               {ui.manage && routines.length === 0 && (
-                <Button icon={<Plus />} onClick={() => ui.addPlant()}>
-                  {t("garden.addPlant")}
+                <Button icon={<Plus />} onClick={() => ui.activity()}>
+                  {t(beds.length ? "garden.logActivity" : "garden.add")}
                 </Button>
               )}
             </Flex>
@@ -251,5 +230,41 @@ export function GardenToday({
         </Card>
       </StaggerItem>
     </Stagger>
+  );
+}
+
+export function GardenSummary() {
+  const { t, locale } = useI18n();
+  const { token } = theme.useToken();
+  const { rows } = useGardenUI();
+  const beds = rows.filter((r) => r.kind === "bed");
+  const cares = rows.filter((r) => r.kind === "care");
+  const due = rows.filter((r) => r.kind === "routine" && nextDue(r, rows).inDays <= 0);
+  const activeLots = rows.filter((r): r is GardenRow<Lot> => r.kind === "lot" && r.stage !== "finished");
+  const totalGrams = cares.filter((c) => c.action === "pick").reduce((sum, c) => sum + (c.grams ?? 0), 0);
+  const harvestedKg = totalGrams >= 1000;
+  const harvestedValue = harvestedKg ? Number((totalGrams / 1000).toFixed(1)) : totalGrams;
+
+  return (
+    <Row gutter={[token.marginSM, token.marginSM]}>
+      <Col xs={12} sm={6}>
+        <StatTile label={t("garden.statDue")} value={due.length} tone={due.length > 0 ? "warning" : "success"} />
+      </Col>
+      <Col xs={12} sm={6}>
+        <StatTile label={t("garden.statActive")} value={activeLots.length} tone="success" />
+      </Col>
+      <Col xs={12} sm={6}>
+        <StatTile label={t("garden.statPlaces")} value={beds.length} tone="neutral" />
+      </Col>
+      <Col xs={12} sm={6}>
+        <StatTile
+          label={t("garden.statHarvested")}
+          value={harvestedValue}
+          suffix={harvestedKg ? "kg" : "g"}
+          format={(n) => n.toLocaleString(locale, { maximumFractionDigits: harvestedKg ? 1 : 0 })}
+          tone="primary"
+        />
+      </Col>
+    </Row>
   );
 }

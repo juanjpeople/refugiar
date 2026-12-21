@@ -61,6 +61,8 @@ export function lastDone(routine: GardenRow<Routine>, rows: GardenRow[]): string
   const products = new Map(
     rows.filter((r): r is GardenRow<Product> => r.kind === "product").map((p) => [p.id, p] as const),
   );
+  // Los ayudantes firman solo el destino. Para esos riegos usamos la misma regla que la bitácora.
+  const plant = routine.task === "water" ? rows.find((r) => r.id === routine.parent) : undefined;
   const dates: string[] = routine.since ? [routine.since] : [];
   for (const row of rows) {
     if (routine.task === "sow") {
@@ -78,7 +80,10 @@ export function lastDone(routine: GardenRow<Routine>, rows: GardenRow[]): string
       continue;
     }
     if (routine.task === "other") continue;
-    const here = row.parent === routine.parent || row.affectedLots?.includes(routine.parent);
+    const placeWater = row.action === "water" && !row.affectedLots && plant?.kind === "lot" &&
+      plant.parent === row.parent && row.date >= (plant.transplant ?? plant.date) &&
+      (!plant.finishedOn || row.date <= plant.finishedOn);
+    const here = placeWater || row.parent === routine.parent || row.affectedLots?.includes(routine.parent);
     if (here && careTask(row, products) === routine.task) dates.push(row.date);
   }
   return dates.sort().at(-1);

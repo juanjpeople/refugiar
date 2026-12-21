@@ -3,10 +3,10 @@ import { App, Flex, Tag, theme } from "antd";
 import dayjs from "dayjs";
 import { Flower2, Sprout } from "lucide-react";
 import { useState } from "react";
-import { DueTag, GardenMap, PhotoCover, SeasonBar } from "@/components/ui";
+import { ActionGrid, DueTag, GardenMap, PhotoCover, SeasonBar } from "@/components/ui";
 import { GardenLibrary } from "@/features/garden/components/GardenLibrary";
 import { RoutineRows } from "@/features/garden/components/RoutineRows";
-import { GardenContext, type GardenUI } from "@/features/garden/components/shared";
+import { ACTION_META, GardenContext, type GardenUI } from "@/features/garden/components/shared";
 import type { GardenRow, Routine } from "@/features/garden/domain";
 import { regions } from "@/features/garden/domain";
 import { useT } from "@/i18n";
@@ -47,6 +47,7 @@ function RoutineDemo() {
     record: () => {},
     move: () => {},
     stage: () => {},
+    activity: () => {},
     water: () => {},
     done: nothing,
     snooze: () => {},
@@ -62,6 +63,7 @@ function RoutineDemo() {
 }
 
 export function GardenFlow() {
+  const { message } = App.useApp();
   const [selected, select] = useState("a");
   const t = useT();
   const { token } = theme.useToken();
@@ -175,6 +177,19 @@ export function GardenFlow() {
             tags={<DueTag inDays={2} />}
           />
         </Flex>
+      </DemoBlock>
+      <DemoBlock
+        id="garden-actions"
+        title="ActionGrid"
+        description="Acciones de la huerta con el mismo acceso desde Hoy, Espacios y Plantas. Se puede cambiar el destino antes de guardar."
+        code="<ActionGrid items={acciones} onChoose={elegir} />"
+      >
+        <ActionGrid
+          items={([ "water", "photo", "prune", "note" ] as const).map((key) => ({
+            key, ...ACTION_META[key], label: t(`garden.did.${key}`),
+          }))}
+          onChoose={(key) => message.info(t(`garden.did.${key}`))}
+        />
       </DemoBlock>
       <DemoBlock
         id="huerta-para-hacer"
