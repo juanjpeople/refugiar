@@ -349,3 +349,19 @@ export function coverEntry(rows: GardenRow[], id: string): GardenRow<Care> | und
   const inner = new Set(rows.filter((r) => r.kind === "bed" && r.within === row.id).map((r) => r.id));
   return own(row) ?? latest(plantsOf(new Set([row.id]))) ?? latest(inner) ?? latest(plantsOf(inner));
 }
+
+/** Al regar un espacio se incluye cada maceta. El registro del lugar ya alcanza sus plantas. */
+export function careTargets(rows: GardenRow[], selected: string[], water: boolean) {
+  const ids = new Set(selected);
+  if (water) {
+    for (const row of rows) {
+      if (row.kind === "bed" && row.within && ancestors(rows, row.id).some((a) => ids.has(a.id)))
+        ids.add(row.id);
+    }
+  }
+  for (const row of rows) {
+    if (row.kind !== "lot" || !ids.has(row.parent)) continue;
+    ids.delete(row.id);
+  }
+  return [...ids];
+}

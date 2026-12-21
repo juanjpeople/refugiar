@@ -165,7 +165,7 @@ export function PlantForm({
     form.setFieldsValue({
       group: found.group,
       days: found.perennial ? undefined : found.days,
-      ...(initial ? {} : { lifecycle: found.perennial ? "perennial" : "seasonal", propagation: found.perennial ? "plug" : found.propagation }),
+      ...(initial ? {} : { lifecycle: found.perennial ? "perennial" : "seasonal", propagation: prefill?.grown ? "grown" : found.perennial ? "plug" : found.propagation }),
       ...(every && !initial ? { every, months: sowingMonths(found, ui.region) } : {}),
     });
   }
@@ -175,7 +175,7 @@ export function PlantForm({
   return (
     <Modal
       open
-      title={t(initial ? "garden.plantEdit" : "garden.plantNew")}
+      title={t(initial ? "garden.plantEdit" : prefill?.grown ? "garden.alreadyPlant" : "garden.plantNew")}
       okText={t("garden.save")}
       cancelText={t("garden.cancel")}
       confirmLoading={busy}
@@ -205,8 +205,8 @@ export function PlantForm({
                 date: dayjs().format("YYYY-MM-DD"),
                 place: initialPlace,
                 newType: "pot",
-                lifecycle: prefill?.lifecycle ?? (prefillCrop?.perennial ? "perennial" : "seasonal"),
-                propagation: prefillCrop ? (prefillCrop.perennial ? "plug" : prefillCrop.propagation) : "directSeed",
+                lifecycle: prefill?.lifecycle ?? (prefillCrop?.perennial || prefill?.grown ? "perennial" : "seasonal"),
+                propagation: prefill?.grown ? "grown" : prefillCrop ? (prefillCrop.perennial ? "plug" : prefillCrop.propagation) : "directSeed",
                 group: prefillCrop?.group ?? "leaf",
                 days: prefillCrop?.perennial ? undefined : prefillCrop?.days,
                 continuous: prefill?.continuous ?? false,
@@ -286,14 +286,7 @@ export function PlantForm({
             autoFocus={!initial && !prefill?.species}
           />
         </Form.Item>
-        <Form.Item name="lifecycle" label={t("garden.lifecycleLabel")} extra={t(`garden.lifecycleHint.${lifecycle}`)}>
-          <Segmented block options={lifecycles.map((value) => ({ value, label: t(`garden.lifecycle.${value}`) }))} />
-        </Form.Item>
-        <Form.Item name="propagation" label={t("garden.startLabel")}>
-          <Select options={STARTS.filter((p) => propagations.includes(p)).map((value) => ({ value, label: t(`garden.start.${value}`) }))} />
-        </Form.Item>
-        <DateField name="date" label={t(lifecycle === "perennial" ? "garden.plantWhen" : "garden.quick.when")} />
-        {crop && !inWindow && (
+        {!prefill?.grown && crop && !inWindow && (
           <div style={{ marginBottom: token.margin }}>
             <Callout tone="neutral">
               {t("garden.outOfWindow", {
@@ -316,10 +309,7 @@ export function PlantForm({
             </Callout>
           </div>
         )}
-        <Form.Item name="plantCount" label={t("garden.plantCount")} extra={t("garden.plantCountHint")}>
-          <InputNumber style={{ width: "100%" }} min={1} max={100000} precision={0} />
-        </Form.Item>
-        {!initial && lifecycle === "seasonal" && (
+        {!initial && !prefill?.grown && lifecycle === "seasonal" && (
           <div
             style={{
               marginBottom: token.margin,
@@ -364,6 +354,16 @@ export function PlantForm({
               forceRender: true,
               children: (
                 <>
+                  <Form.Item name="lifecycle" label={t("garden.lifecycleLabel")} extra={t(`garden.lifecycleHint.${lifecycle}`)}>
+                    <Segmented block options={lifecycles.map((value) => ({ value, label: t(`garden.lifecycle.${value}`) }))} />
+                  </Form.Item>
+                  <Form.Item name="propagation" label={t("garden.startLabel")}>
+                    <Select options={STARTS.filter((p) => propagations.includes(p)).map((value) => ({ value, label: t(`garden.start.${value}`) }))} />
+                  </Form.Item>
+                  <DateField name="date" label={t(lifecycle === "perennial" ? "garden.plantWhen" : "garden.quick.when")} />
+                  <Form.Item name="plantCount" label={t("garden.plantCount")} extra={t("garden.plantCountHint")}>
+                    <InputNumber style={{ width: "100%" }} min={1} max={100000} precision={0} />
+                  </Form.Item>
                   <Form.Item name="variety" label={t("garden.variety")}>
                     <Input maxLength={240} />
                   </Form.Item>

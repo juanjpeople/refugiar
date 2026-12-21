@@ -1,19 +1,13 @@
 "use client";
 
-import { Button, Card, Collapse, Divider, Drawer, Dropdown, Flex, Grid, Image, Popconfirm, Progress, Tag, Typography, theme } from "antd";
+import { Button, Card, Collapse, Divider, Drawer, Flex, Grid, Image, Popconfirm, Progress, Tag, Typography, theme } from "antd";
 import dayjs from "dayjs";
 import {
-  ArrowRightLeft,
-  Camera,
-  Droplets,
-  FlaskConical,
   Pencil,
   Plus,
   Repeat,
-  Scissors,
   Sprout,
   Trash2,
-  Utensils,
   X,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
@@ -45,7 +39,6 @@ import { nextDue, placeSuggestions, plantSuggestions, type Suggestion } from "..
 import { removePlace, removePlant, setCover } from "../service";
 import { CropFacts } from "./CropCard";
 import { Journal } from "./Journal";
-import type { Editor } from "./RecordForm";
 import { RoutineRows, useRoutineTitle } from "./RoutineRows";
 import { GardenThumb, placeMeta, plantName, TASK_META, useGardenUI } from "./shared";
 
@@ -194,19 +187,14 @@ function Routines({ parent, routines, suggestions }: { parent: string; routines:
   );
 }
 
-function MoreActions({ parent, items }: { parent: string; items: Editor[] }) {
-  const { t } = useI18n();
+function LogActivity({ id }: { id: string }) {
   const ui = useGardenUI();
+  const { t } = useI18n();
+  if (!ui.manage && !ui.helper) return null;
   return (
-    <Dropdown
-      trigger={["click"]}
-      menu={{
-        items: items.map((key) => ({ key, label: t(`garden.${key}` as "garden.note") })),
-        onClick: ({ key }) => ui.record(key as Editor, parent),
-      }}
-    >
-      <Button>{t("garden.moreActions")}</Button>
-    </Dropdown>
+    <Button type="primary" size="large" block icon={<Plus />} onClick={() => ui.activity([id])}>
+      {t("garden.logActivity")}
+    </Button>
   );
 }
 
@@ -259,33 +247,7 @@ function PlaceBody({ place, cover }: { place: GardenRow<Bed>; cover?: string }) 
 
   return (
     <Flex vertical gap={token.marginLG}>
-      {(ui.manage || ui.helper) && (
-        <Flex wrap gap={token.marginXS}>
-          <Button type="primary" icon={<Droplets />} onClick={() => ui.water(place.id)}>
-            {t("garden.quickWater")}
-          </Button>
-          {lawn && ui.manage && (
-            <Button icon={<Scissors />} onClick={() => ui.record("mow", place.id)}>
-              {t("garden.mow")}
-            </Button>
-          )}
-          {ui.manage && (
-            <Button icon={<FlaskConical />} onClick={() => ui.record("apply", place.id)}>
-              {t("garden.applyAction")}
-            </Button>
-          )}
-          <Button icon={<Camera />} onClick={() => ui.record("photo", place.id)}>
-            {t("garden.photo")}
-          </Button>
-          {ui.manage && <MoreActions parent={place.id} items={["note", "pest", "prune", "thin", ...(lawn ? [] : ["mow" as const])]} />}
-        </Flex>
-      )}
-
-      <Routines
-        parent={place.id}
-        routines={routines}
-        suggestions={placeSuggestions(place.areaType).map((s) => ({ ...s, parent: place.id }))}
-      />
+      <LogActivity id={place.id} />
 
       {!lawn || lots.length > 0 ? (
         <Section
@@ -322,7 +284,7 @@ function PlaceBody({ place, cover }: { place: GardenRow<Bed>; cover?: string }) 
         </Section>
       ) : null}
 
-      {(inner.length > 0 || place.areaType === "planter") && (
+      {(inner.length > 0 || ui.manage || place.areaType === "planter") && (
         <Section
           title={t("garden.detailInside")}
           extra={
@@ -373,6 +335,12 @@ function PlaceBody({ place, cover }: { place: GardenRow<Bed>; cover?: string }) 
           )}
         </Section>
       )}
+
+      <Routines
+        parent={place.id}
+        routines={routines}
+        suggestions={placeSuggestions(place.areaType).map((s) => ({ ...s, parent: place.id }))}
+      />
 
       <PhotoTimeline entries={cares} />
 
@@ -463,13 +431,13 @@ function PlantBody({ lot, cover }: { lot: GardenRow<Lot>; cover?: string }) {
     .sort((a, b) => a.createdAt - b.createdAt);
   const start = lot.propagation ? t(`garden.start.${lot.propagation}`) : t("garden.sown");
   const suggestions = plantSuggestions(lot, ui.region).map((s) => ({ ...s, parent: s.task === "sow" ? lot.parent : lot.id }));
-  const extra: Editor[] = ["note", "pest", "prune", "thin", ...(picks.length ? (["taste"] as const) : [])];
   const elapsed = Math.max(0, dayjs(today).diff(dayjs(lot.date), "day"));
   const pct = !perennial && lot.days > 0 ? Math.min(100, Math.round((elapsed / lot.days) * 100)) : undefined;
 
   return (
     <Flex vertical gap={token.marginLG}>
       <Flex vertical gap={token.marginXS}>
+        {!finished && <LogActivity id={lot.id} />}
         <Typography.Text>{t("garden.startedHow", { how: start, date: fmt(lot.date) })}</Typography.Text>
         {lot.transplant && <Typography.Text>{t("garden.transplantOn", { date: fmt(lot.transplant) })}</Typography.Text>}
         {expected && !finished && (
@@ -507,33 +475,6 @@ function PlantBody({ lot, cover }: { lot: GardenRow<Lot>; cover?: string }) {
         <Callout tone="warning" title={t("garden.wait")}>
           {t("garden.firstHarvest", { date: fmt(withheld) })}
         </Callout>
-      )}
-
-      {!finished && (ui.manage || ui.helper) && (
-        <Flex wrap gap={token.marginXS}>
-          <Button type="primary" icon={<Droplets />} onClick={() => ui.water(lot.id)}>
-            {t("garden.quickWater")}
-          </Button>
-          <Button icon={<Camera />} onClick={() => ui.record("photo", lot.id)}>
-            {t("garden.photo")}
-          </Button>
-          {ui.manage && (
-            <>
-              {!perennial || crop ? (
-                <Button icon={<Utensils />} onClick={() => ui.record("pick", lot.id)}>
-                  {t("garden.pickAction")}
-                </Button>
-              ) : null}
-              <Button icon={<FlaskConical />} onClick={() => ui.record("apply", lot.id)}>
-                {t("garden.applyAction")}
-              </Button>
-              <Button icon={<ArrowRightLeft />} onClick={() => ui.move(lot.id)}>
-                {t("garden.moveAction")}
-              </Button>
-              <MoreActions parent={lot.id} items={extra} />
-            </>
-          )}
-        </Flex>
       )}
 
       {ui.manage && (

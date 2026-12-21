@@ -76,3 +76,4 @@ export { GardenMap } from "./GardenMap";
 export { SeasonBar, type SeasonSegment } from "./SeasonBar";
 export { DueTag } from "./DueTag";
 export { PhotoCover } from "./PhotoCover";
+export { ActionGrid } from "./ActionGrid";

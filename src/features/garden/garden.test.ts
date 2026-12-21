@@ -16,6 +16,8 @@ import {
   doRoutine,
   movePlant,
   removeCare,
+  recordGroup,
+  undoGroup,
   removePlace,
   snoozeRoutine,
   undoRoutine,
@@ -333,6 +335,14 @@ test("insumo con stock: la aplicación descuenta, corregir y borrar devuelven", 
   assert.equal((await db.inventory.get(itemId))?.quantity, 1.5);
   await removeCare(adult, care.id);
   assert.equal((await db.inventory.get(itemId))?.quantity, 2);
+  const other = await addPlace(adult, { name: "Otro sector", areaType: "lawn" });
+  const apply = { kind: "care", action: "apply", productId, date: "2026-11-20", note: "", spent: 200, spentUnit: "gr" } as const;
+  await assert.rejects(recordGroup(adult, [lawn, "missing-target"], apply));
+  assert.equal((await db.inventory.get(itemId))?.quantity, 2);
+  const group = await recordGroup(adult, [lawn, other, lawn], apply);
+  assert.equal((await db.inventory.get(itemId))?.quantity, 1.6);
+  await undoGroup(adult, group);
+  assert.equal((await db.inventory.get(itemId))?.quantity, 2);
 });
 
 test("repartir plantines del almácigo en macetas", async () => {
@@ -363,4 +373,25 @@ test("repartir plantines del almácigo en macetas", async () => {
   const after = await db.garden.get(lotId);
   assert.equal(after?.kind === "lot" && after.parent, split.placeId);
   assert.equal(after?.kind === "lot" && after.transplant, "2026-10-02");
+});
+
+test("regar un espacio incluye sus macetas una vez, actualiza rutinas y se deshace en conjunto", async () => {
+  const balcony = await addPlace(adult, { name: "Balcón", areaType: "planter" });
+  const pot = await addPlace(adult, { name: "Maceta", areaType: "pot", within: balcony });
+  const date = "2026-12-01";
+  const { lotId } = await addPlant(adult, { species: "Menta", placeId: pot, lifecycle: "perennial", date });
+  const care = { kind: "care", date, action: "water", note: "" } as const;
+  const ids = await recordGroup(adult, [balcony, pot, pot, lotId], care);
+  assert.equal(ids.length, 2);
+  const routineId = await addGardenRecord(adult, { kind: "routine", task: "water", every: 3, parent: lotId });
+  const routine = await db.garden.get(routineId);
+  assert.ok(routine?.kind === "routine");
+  assert.equal(nextDue(routine, await db.garden.toArray(), date).inDays, 3);
+  await undoGroup(adult, ids);
+  assert.equal(nextDue(routine, await db.garden.toArray(), date).inDays, 0);
+  await assert.rejects(recordGroup(adult, [pot, "missing-target"], care));
+  assert.equal(await db.garden.where("parent").equals(pot).filter((r) => r.kind === "care").count(), 0);
+  await db.garden.put({ kind: "grant", id: "grant:c", memberId: child.id, enabled: true, createdAt: 0, createdBy: adult.id });
+  assert.equal((await recordGroup(child, [pot, lotId], care)).length, 1);
+  assert.equal(nextDue(routine, await db.garden.toArray(), date).inDays, 3);
 });

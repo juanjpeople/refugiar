@@ -63,7 +63,7 @@ function plain(value: string) {
  * Todo lo plantado, agrupado por lugar. Los lugares adentro de otro (macetas en un macetero)
  * van debajo, con sangría. Tocar un lugar o una planta abre su ficha.
  */
-export function PlantList() {
+export function PlantList({ spaces = false }: { spaces?: boolean }) {
   const { t, locale } = useI18n();
   const { token } = theme.useToken();
   const ui = useGardenUI();
@@ -111,7 +111,7 @@ export function PlantList() {
     const task = nextTask(lot.id);
     const photo = coverEntry(rows, lot.id);
     return (
-      <div key={lot.id} style={{ paddingInlineStart: depth * token.paddingLG }}>
+      <div key={lot.id} style={{ paddingInlineStart: Math.min(depth, 3) * token.paddingSM }}>
         <ListRow
           index={index}
           leading={
@@ -150,7 +150,7 @@ export function PlantList() {
     const m2 = areaM2(place);
     const photo = coverEntry(rows, place.id);
     return [
-      <div key={place.id} style={{ paddingInlineStart: depth * token.paddingLG }}>
+      <div key={place.id} style={{ paddingInlineStart: Math.min(depth, 3) * token.paddingSM }}>
         <ListRow
           leading={
             <GardenThumb
@@ -199,7 +199,8 @@ export function PlantList() {
     ];
   };
 
-  const blocks = roots.map((root) => ({ root, nodes: placeBlock(root, 0) })).filter((b) => b.nodes.length > 0);
+  const showTree = view === "list" || (spaces && !!q);
+  const blocks = !showTree ? [] : roots.map((root) => ({ root, nodes: placeBlock(root, 0) })).filter((b) => b.nodes.length > 0);
   const measured = places.filter((p) => !p.within && p.width > 0 && p.length > 0);
   // Los lugares nuevos no tienen posición: si alguno se pisa, el plano los pone en fila.
   const clash = measured.some((a, i) => measured.slice(i + 1).some((b) => overlaps(a, b)));
@@ -222,8 +223,8 @@ export function PlantList() {
         <Input.Search
           allowClear
           style={{ flex: "1 1 220px" }}
-          aria-label={t("garden.plantsSearch")}
-          placeholder={t("garden.plantsSearch")}
+          aria-label={t(spaces ? "garden.spaceSearch" : "garden.plantsSearch")}
+          placeholder={t(spaces ? "garden.spaceSearch" : "garden.plantsSearch")}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
@@ -235,13 +236,13 @@ export function PlantList() {
             { value: "list", icon: <List aria-hidden />, label: t("garden.viewList") },
           ]}
         />
-        {measured.length > 0 && (
+        {spaces && measured.length > 0 && (
           <Button icon={<MapIcon />} onClick={() => setMap(true)}>
             {t("garden.mapView")}
           </Button>
         )}
       </Flex>
-      <FilterChips
+      {!spaces && <FilterChips
         label={t("garden.tabPlants")}
         value={filter}
         onChange={setFilter}
@@ -249,8 +250,11 @@ export function PlantList() {
           value,
           label: t(`garden.plantsFilter.${value}`),
         }))}
-      />
-      {places.length === 0 ? (
+      />}
+      {spaces && ui.manage && places.length > 0 && (
+        <Button icon={<Plus />} onClick={() => ui.addPlace()}>{t("garden.addSpace")}</Button>
+      )}
+      {places.length === 0 || (!spaces && !lots.length) ? (
         <Card>
           <EmptyState
             icon={Sprout}
@@ -259,9 +263,10 @@ export function PlantList() {
             action={
               ui.manage && (
                 <Flex gap={token.marginXS} wrap justify="center">
-                  <Button type="primary" icon={<Sprout />} onClick={() => ui.addPlant()}>
-                    {t("garden.addPlant")}
+                  <Button type="primary" icon={<Sprout />} onClick={() => ui.addPlant({ grown: true })}>
+                    {t("garden.alreadyPlant")}
                   </Button>
+                  <Button onClick={() => ui.addPlant()}>{t("garden.newSow")}</Button>
                   <Button icon={<Plus />} onClick={() => ui.addPlace()}>
                     {t("garden.addPlace")}
                   </Button>
@@ -270,11 +275,48 @@ export function PlantList() {
             }
           />
         </Card>
-      ) : blocks.length === 0 ? (
+      ) : spaces && !showTree ? (
+        <Stagger>
+          <Row gutter={[token.marginSM, token.marginSM]}>
+            {roots.map((place) => {
+              const meta = placeMeta(place.areaType);
+              const inner = children(place.id);
+              const own = visibleLots(place);
+              const task = nextTask(place.id);
+              const inside = [...inner.map((p) => p.name), ...own.map(plantName)];
+              return (
+                <Col key={place.id} xs={24} sm={12} lg={8}>
+                  <StaggerItem>
+                    <Card styles={{ body: { padding: 0 } }}>
+                      <ListRow
+                        leading={<GardenThumb photoId={coverEntry(rows, place.id)?.photoId} alt={place.name}
+                          icon={meta.icon} color={meta.color} size={token.controlHeightLG * 2} />}
+                        title={place.name}
+                        onOpen={() => ui.openDetail(place.id)}
+                        meta={<>
+                          <span>{inside.join(" · ") || t("garden.placeEmptyRow")}</span>
+                          {task && <DueTag inDays={task.inDays} />}
+                        </>}
+                        divider={false}
+                      />
+                      {(ui.manage || ui.helper) && (
+                        <Flex gap={token.marginXS} wrap style={{ padding: token.paddingSM, paddingTop: 0 }}>
+                          <Button icon={<Droplets />} onClick={() => ui.water(place.id)}>{t("garden.quickWater")}</Button>
+                          <Button icon={<Plus />} onClick={() => ui.activity([place.id])}>{t("garden.logActivity")}</Button>
+                        </Flex>
+                      )}
+                    </Card>
+                  </StaggerItem>
+                </Col>
+              );
+            })}
+          </Row>
+        </Stagger>
+      ) : (!showTree ? !visibleAllLots.length : !blocks.length) ? (
         <Card>
           <EmptyState icon={Sprout} title={t("garden.plantsNoMatch")} />
         </Card>
-      ) : view === "cards" ? (
+      ) : !showTree ? (
         <Stagger>
           <Row gutter={[token.marginSM, token.marginSM]}>
             {visibleAllLots.map((lot) => {
@@ -292,6 +334,14 @@ export function PlantList() {
                     <Card
                       hoverable
                       onClick={() => ui.openDetail(lot.id)}
+                      onKeyDown={(e) => {
+                        if (e.currentTarget === e.target && (e.key === "Enter" || e.key === " ")) {
+                          e.preventDefault();
+                          ui.openDetail(lot.id);
+                        }
+                      }}
+                      tabIndex={0}
+                      aria-label={plantName(lot)}
                       cover={<PlantCardCover photoId={photo?.photoId} alt={plantName(lot)} icon={Sprout} color={finished ? undefined : meta.color} />}
                       styles={{ body: { padding: token.paddingSM } }}
                       style={{ height: "100%", display: "flex", flexDirection: "column" }}

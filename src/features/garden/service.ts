@@ -15,6 +15,8 @@ import { consumeWithin, createInventoryItem, QUANTITY_TABLES, restockWithin } fr
 import { findCrop } from "./crops";
 import {
   actions,
+  careTargets,
+  type Care,
   areaM2,
   areaTypes,
   doseUnits,
@@ -782,4 +784,24 @@ export async function addSupply(
   checkProduct(product);
   const inventoryId = stock ? await createInventoryItem(actor, stock.containerId, stock.item) : product.inventoryId;
   return addGardenRecord(actor, { ...product, ...(inventoryId ? { inventoryId } : {}) }, undefined, editId);
+}
+
+/** Un solo commit local, incluso si falla la última aplicación o cambia un permiso. */
+export async function recordGroup(actor: Actor | null, selected: string[], care: Omit<Care, "parent">) {
+  if (!selected.length || !["water", "prune", "apply", "mow", "thin", "note", "pest"].includes(care.action)) invalid();
+  return db.transaction("rw", gardenTables(), async () => {
+    const rows = await db.garden.where("kind").anyOf("bed", "lot").toArray();
+    const targets = careTargets(rows, selected, care.action === "water");
+    const ids: string[] = [];
+    for (const parent of targets)
+      ids.push(await addGardenRecord(actor, { ...care, parent }));
+    return ids;
+  });
+}
+
+export async function undoGroup(actor: Actor | null, ids: string[]) {
+  return db.transaction("rw", gardenTables(), async () => {
+    for (const id of ids) await removeCare(actor, id);
+    return true;
+  });
 }
