@@ -349,3 +349,50 @@ export function coverEntry(rows: GardenRow[], id: string): GardenRow<Care> | und
   const inner = new Set(rows.filter((r) => r.kind === "bed" && r.within === row.id).map((r) => r.id));
   return own(row) ?? latest(plantsOf(new Set([row.id]))) ?? latest(inner) ?? latest(plantsOf(inner));
 }
+
+/** ¿Hay pasto para cortar? Solo en el césped o en una planta de césped. */
+export function hasGrass(rows: GardenRow[], id: string): boolean {
+  const row = rows.find((r) => r.id === id);
+  if (row?.kind === "bed") return row.areaType === "lawn";
+  if (row?.kind === "lot") return row.group === "lawn" || hasGrass(rows, row.parent);
+  return false;
+}
+
+/** Los lugares que se levantan y se llevan a otro lado: macetas, maceteros y almácigos. */
+export function isMovable(place: Bed) {
+  return place.areaType === "pot" || place.areaType === "planter" || place.areaType === "tray";
+}
+
+/**
+ * Lo que tiene sentido anotar en un lugar o una planta. Cortar el pasto solo donde hay césped;
+ * cosechar y catar solo en plantas; un almácigo no se poda.
+ */
+export function actionsFor(rows: GardenRow[], id: string): Action[] {
+  const row = rows.find((r) => r.id === id);
+  const grass = hasGrass(rows, id);
+  if (row?.kind === "bed") {
+    if (row.areaType === "lawn") return ["water", "mow", "apply", "photo", "note", "pest"];
+    if (row.areaType === "tray") return ["water", "photo", "note", "pest", "thin"];
+    return ["water", "apply", "photo", "note", "pest", "prune", "thin"];
+  }
+  if (row?.kind === "lot") {
+    const picked = rows.some((r) => r.kind === "care" && r.action === "pick" && r.parent === id);
+    return [
+      "water",
+      ...(grass ? (["mow"] as const) : []),
+      "pick",
+      "apply",
+      "photo",
+      "note",
+      "pest",
+      ...(grass ? [] : (["prune", "thin"] as const)),
+      ...(picked ? (["taste"] as const) : []),
+    ];
+  }
+  return [];
+}
+
+/** Rutinas que corresponden a un lugar o una planta (sin "cortar el pasto" donde no hay). */
+export function tasksFor(rows: GardenRow[], id: string): Task[] {
+  return tasks.filter((task) => task !== "mow" || hasGrass(rows, id));
+}

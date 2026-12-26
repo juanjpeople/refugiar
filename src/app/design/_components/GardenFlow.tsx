@@ -46,6 +46,8 @@ function RoutineDemo() {
     editRoutine: () => {},
     record: () => {},
     move: () => {},
+    movePlace: () => {},
+    log: () => {},
     stage: () => {},
     water: () => {},
     done: nothing,

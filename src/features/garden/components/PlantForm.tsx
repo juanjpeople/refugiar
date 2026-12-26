@@ -9,8 +9,8 @@ import { useI18n } from "@/i18n";
 import type { Locale } from "@/i18n/config";
 import { useCurrentUser } from "@/lib/auth/session";
 import { crops, cropWindows, findCrop, sowingMonths, successionDays } from "../crops";
-import { areaTypes, groups, lifecycles, propagations, rowData, type AreaType, type GardenRow, type Lifecycle, type Lot, type Propagation } from "../domain";
-import { addGardenRecord, addPlace, addPlant, movePlant, type PlaceDraft } from "../service";
+import { areaTypes, groups, lifecycles, propagations, rowData, type AreaType, type Bed, type GardenRow, type Lifecycle, type Lot, type Propagation } from "../domain";
+import { addGardenRecord, addPlace, addPlant, movePlace, movePlant, type PlaceDraft } from "../service";
 import { MonthsInput, packetLeft, PLACE_META, placeOptions, placePath, plantName, useGardenUI, type PlantPrefill } from "./shared";
 
 const NEW_PLACE = "__new";
@@ -286,12 +286,6 @@ export function PlantForm({
             autoFocus={!initial && !prefill?.species}
           />
         </Form.Item>
-        <Form.Item name="lifecycle" label={t("garden.lifecycleLabel")} extra={t(`garden.lifecycleHint.${lifecycle}`)}>
-          <Segmented block options={lifecycles.map((value) => ({ value, label: t(`garden.lifecycle.${value}`) }))} />
-        </Form.Item>
-        <Form.Item name="propagation" label={t("garden.startLabel")}>
-          <Select options={STARTS.filter((p) => propagations.includes(p)).map((value) => ({ value, label: t(`garden.start.${value}`) }))} />
-        </Form.Item>
         <DateField name="date" label={t(lifecycle === "perennial" ? "garden.plantWhen" : "garden.quick.when")} />
         {crop && !inWindow && (
           <div style={{ marginBottom: token.margin }}>
@@ -316,6 +310,22 @@ export function PlantForm({
             </Callout>
           </div>
         )}
+        <Collapse
+          size="small"
+          defaultActiveKey={prefill?.packet || prefill?.continuous ? ["more"] : []}
+          items={[
+            {
+              key: "more",
+              label: t("garden.quick.more"),
+              forceRender: true,
+              children: (
+                <>
+        <Form.Item name="lifecycle" label={t("garden.lifecycleLabel")} extra={t(`garden.lifecycleHint.${lifecycle}`)}>
+          <Segmented block options={lifecycles.map((value) => ({ value, label: t(`garden.lifecycle.${value}`) }))} />
+        </Form.Item>
+        <Form.Item name="propagation" label={t("garden.startLabel")}>
+          <Select options={STARTS.filter((p) => propagations.includes(p)).map((value) => ({ value, label: t(`garden.start.${value}`) }))} />
+        </Form.Item>
         <Form.Item name="plantCount" label={t("garden.plantCount")} extra={t("garden.plantCountHint")}>
           <InputNumber style={{ width: "100%" }} min={1} max={100000} precision={0} />
         </Form.Item>
@@ -354,16 +364,6 @@ export function PlantForm({
             )}
           </div>
         )}
-        <Collapse
-          size="small"
-          defaultActiveKey={prefill?.packet ? ["more"] : []}
-          items={[
-            {
-              key: "more",
-              label: t("garden.quick.more"),
-              forceRender: true,
-              children: (
-                <>
                   <Form.Item name="variety" label={t("garden.variety")}>
                     <Input maxLength={240} />
                   </Form.Item>
@@ -487,6 +487,81 @@ export function MoveForm({
           >
             <InputNumber style={{ width: "100%" }} min={1} max={total} precision={0} />
           </Form.Item>
+        )}
+        <DateField name="date" label={t("garden.moveDate")} />
+      </Form>
+    </Modal>
+  );
+}
+
+const LOOSE = "__loose";
+
+/**
+ * Mover una maceta, un macetero o un almácigo: adentro de otro lugar, a uno nuevo o suelto. Las
+ * plantas van con él y la bitácora anota de dónde a dónde.
+ */
+export function MovePlaceForm({ place, close, onSaved }: { place: GardenRow<Bed>; close: () => void; onSaved: () => void }) {
+  const { t } = useI18n();
+  const ui = useGardenUI();
+  const actor = useCurrentUser();
+  const [form] = Form.useForm();
+  const [busy, setBusy] = useState(false);
+  const target: string | undefined = Form.useWatch("target", form);
+  const newType: AreaType = Form.useWatch("newType", form) ?? "bed";
+  return (
+    <Modal
+      open
+      title={t("garden.movePlaceTitle", { name: place.name })}
+      okText={t("garden.movePlaceAction")}
+      cancelText={t("garden.cancel")}
+      confirmLoading={busy}
+      onCancel={() => !busy && close()}
+      onOk={() => form.submit()}
+    >
+      {place.within && (
+        <Typography.Paragraph type="secondary">{t("garden.moveFrom", { place: placePath(ui.rows, place.within) })}</Typography.Paragraph>
+      )}
+      <Form
+        form={form}
+        layout="vertical"
+        initialValues={{ date: dayjs().format("YYYY-MM-DD"), newType: "bed" }}
+        onFinish={async (values) => {
+          if (busy) return;
+          setBusy(true);
+          const ok = await ui.run(() =>
+            movePlace(actor, place.id, {
+              date: values.date,
+              ...(values.target === NEW_PLACE
+                ? { newPlace: { name: String(values.newName ?? "").trim(), areaType: values.newType ?? "bed" } }
+                : values.target === LOOSE
+                  ? {}
+                  : { within: values.target }),
+            }),
+          );
+          setBusy(false);
+          if (ok) onSaved();
+        }}
+      >
+        <Form.Item name="target" label={t("garden.moveTo")} rules={[{ required: true, message: t("garden.placeMissing") }]}>
+          <Select
+            showSearch
+            optionFilterProp="label"
+            options={[
+              ...placeOptions(ui.rows, place.id).filter((o) => o.value !== place.within),
+              ...(place.within ? [{ value: LOOSE, label: t("garden.moveLoose") }] : []),
+              { value: NEW_PLACE, label: t("garden.quick.newPlace") },
+            ]}
+          />
+        </Form.Item>
+        {target === NEW_PLACE && (
+          <>
+            <Form.Item name="newType" label={t("garden.placeType")}>
+              <Select options={areaTypes.map((type) => ({ value: type, label: t(PLACE_META[type].label) }))} />
+            </Form.Item>
+            <Form.Item name="newName" label={t("garden.quick.placeName")} rules={[{ required: true, whitespace: true, message: t("garden.placeNameMissing") }]}>
+              <Input maxLength={240} placeholder={t(`garden.placeNamePlaceholder.${newType}`)} />
+            </Form.Item>
+          </>
         )}
         <DateField name="date" label={t("garden.moveDate")} />
       </Form>

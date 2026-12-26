@@ -15,11 +15,13 @@ import { consumeWithin, createInventoryItem, QUANTITY_TABLES, restockWithin } fr
 import { findCrop } from "./crops";
 import {
   actions,
+  ancestors,
   areaM2,
   areaTypes,
   doseUnits,
   groups,
   harvestDate,
+  isMovable,
   lifecycles,
   overlaps,
   propagations,
@@ -607,6 +609,44 @@ export async function movePlant(actor: Actor | null, lotId: string, input: MoveI
         createdBy: actor.id,
       });
     return { lotId: target, placeId };
+  });
+}
+
+/**
+ * Lleva una maceta, un macetero o un almácigo a otro lugar (o lo deja suelto, sin `within`) y lo
+ * anota en su bitácora: de dónde a dónde y cuándo. Las plantas van con él.
+ */
+export async function movePlace(actor: Actor | null, id: string, input: { within?: string; newPlace?: PlaceDraft; date: string }) {
+  assertCan(actor, "garden.manage");
+  if (!dateValid(input.date)) invalid();
+  const within = input.newPlace?.name.trim() ? await addPlace(actor, input.newPlace) : input.within || undefined;
+  return db.transaction("rw", db.garden, async () => {
+    const place = await db.garden.get(id);
+    if (place?.kind !== "bed" || !isMovable(place)) invalid();
+    if (within) {
+      const target = await db.garden.get(within);
+      if (target?.kind !== "bed" || within === id) invalid();
+      // No se puede meter adentro de algo que ya está adentro suyo.
+      const rows = await db.garden.where("kind").equals("bed").toArray();
+      if (ancestors(rows, within).some((p) => p.id === id)) invalid();
+    }
+    if ((place.within ?? undefined) === within) return id;
+    const next = { ...place, ...(within ? { within } : {}) };
+    if (!within) delete next.within;
+    await db.garden.put(next);
+    await db.garden.add({
+      kind: "care",
+      id: createId(),
+      parent: id,
+      action: "move",
+      date: input.date,
+      note: "",
+      ...(place.within ? { fromPlace: place.within } : {}),
+      ...(within ? { toPlace: within } : {}),
+      createdAt: Date.now(),
+      createdBy: actor.id,
+    });
+    return id;
   });
 }
 

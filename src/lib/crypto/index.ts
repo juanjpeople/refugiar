@@ -79,11 +79,11 @@ export interface PasswordKeys {
  * De email + contraseña, las dos claves. La sal sale del email (como Bitwarden): no hace falta
  * pedírsela al servidor antes de entrar, y no revela qué emails tienen cuenta.
  */
-export async function derivePasswordKeys(email: string, password: string, iterations = KDF_ITERATIONS): Promise<PasswordKeys> {
-  const salt = new Uint8Array(await subtle.digest("SHA-256", encoder.encode(`refugiar/kdf/v1|${normalizeEmail(email)}`)));
+export async function derivePasswordKeys(email: string, password: string, iterations = KDF_ITERATIONS, prefix: LabelPrefix = "refugiar"): Promise<PasswordKeys> {
+  const salt = new Uint8Array(await subtle.digest("SHA-256", encoder.encode(`${prefix}/kdf/v1|${normalizeEmail(email)}`)));
   const base = await subtle.importKey("raw", encoder.encode(password.normalize("NFKC")), "PBKDF2", false, ["deriveBits"]);
   const master = new Uint8Array(await subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations }, base, 256));
-  const [auth, enc] = await Promise.all([hkdf(master, "refugiar/auth/v1"), hkdf(master, "refugiar/enc/v1")]);
+  const [auth, enc] = await Promise.all([hkdf(master, `${prefix}/auth/v1`), hkdf(master, `${prefix}/enc/v1`)]);
   return { authKey: toB64u(auth), encKey: await aesKey(enc) };
 }
 

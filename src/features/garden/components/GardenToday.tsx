@@ -1,11 +1,11 @@
 "use client";
 
-import { Button, Card, Col, Flex, Row, Typography, theme } from "antd";
+import { Button, Card, Flex, Typography, theme } from "antd";
 import dayjs from "dayjs";
 import { useLiveQuery } from "dexie-react-hooks";
-import { ArrowRight, CalendarCheck, CalendarDays, CloudRain, ListChecks, Plus, Snowflake, Sprout, Utensils } from "lucide-react";
+import { ArrowRight, CalendarCheck, CalendarDays, CloudRain, ListChecks, Snowflake, Sprout, Sun, Utensils } from "lucide-react";
 import { Stagger, StaggerItem } from "@/components/motion";
-import { Callout, SectionHeader, StatTile } from "@/components/ui";
+import { Callout, SectionHeader } from "@/components/ui";
 import { useBriefStore } from "@/features/brief/store";
 import { getStockStatus } from "@/features/inventory/domain";
 import { formatQuantity } from "@/features/inventory/format";
@@ -60,6 +60,10 @@ export function GardenToday({
     brief.weather?.city === brief.city
       ? brief.weather.days?.find((d) => (d.date === today || d.date === tomorrow) && d.rain >= 5)
       : undefined;
+  // Calor fuerte hoy o mañana, y varios días seguidos sin lluvia: qué hacer, no solo el pronóstico.
+  const days = brief.weather?.city === brief.city ? (brief.weather.days ?? []).filter((d) => d.date >= today) : [];
+  const heat = days.find((d) => d.date <= tomorrow && d.max >= 32);
+  const dry = !rain && days.length >= 4 && days.every((d) => d.rain < 1) && days.some((d) => d.max >= 26);
   const beds = rows.filter((r): r is GardenRow<Bed> => r.kind === "bed");
   const cares = rows.filter((r): r is GardenRow<Care> => r.kind === "care");
   const products = rows.filter((r): r is GardenRow<Product> => r.kind === "product");
@@ -124,51 +128,18 @@ export function GardenToday({
   const sow = cropsForMonth(region, month);
   const toSow = [...new Map([...sow.direct, ...sow.nursery, ...sow.transplant].map((c) => [c.id, c])).values()] as Crop[];
   const monthName = new Date(2020, month - 1, 1).toLocaleString(locale, { month: "long" });
-  const activeLots = rows.filter((r): r is GardenRow<Lot> => r.kind === "lot" && r.stage !== "finished");
-  const totalGrams = cares.filter((c) => c.action === "pick").reduce((sum, c) => sum + (c.grams ?? 0), 0);
-  const harvestedKg = totalGrams >= 1000;
-  const harvestedValue = harvestedKg ? Number((totalGrams / 1000).toFixed(1)) : totalGrams;
 
   return (
     <Stagger style={{ display: "flex", flexDirection: "column", gap: token.margin }}>
-      <StaggerItem>
-        <Row gutter={[token.marginSM, token.marginSM]}>
-          <Col xs={12} sm={6}>
-            <StatTile label={t("garden.statDue")} value={due.length} tone={due.length > 0 ? "warning" : "success"} />
-          </Col>
-          <Col xs={12} sm={6}>
-            <StatTile label={t("garden.statActive")} value={activeLots.length} tone="success" />
-          </Col>
-          <Col xs={12} sm={6}>
-            <StatTile label={t("garden.statPlaces")} value={beds.length} tone="neutral" />
-          </Col>
-          <Col xs={12} sm={6}>
-            <StatTile
-              label={t("garden.statHarvested")}
-              value={harvestedValue}
-              suffix={harvestedKg ? "kg" : "g"}
-              format={(n) => n.toLocaleString(locale, { maximumFractionDigits: harvestedKg ? 1 : 0 })}
-              tone="primary"
-            />
-          </Col>
-        </Row>
-      </StaggerItem>
 
+      {routines.length > 0 && (
       <StaggerItem>
         <Card>
           <SectionHeader icon={ListChecks} color="green" title={t("garden.todoTitle")} description={t("garden.todoDescription")} />
           {due.length > 0 ? (
             <RoutineRows routines={due} showTarget today={today} />
           ) : (
-            <Flex vertical gap={token.marginXS} align="start">
-              <Typography.Text strong>{t("garden.todoEmpty")}</Typography.Text>
-              <Typography.Text type="secondary">{t("garden.todoEmptyHint")}</Typography.Text>
-              {ui.manage && routines.length === 0 && (
-                <Button icon={<Plus />} onClick={() => ui.addPlant()}>
-                  {t("garden.addPlant")}
-                </Button>
-              )}
-            </Flex>
+            <Typography.Text type="secondary">{t("garden.todoEmpty")}</Typography.Text>
           )}
           {next.length > 0 && (
             <Flex vertical gap={token.marginXS} style={{ marginTop: token.margin }}>
@@ -180,6 +151,7 @@ export function GardenToday({
           )}
         </Card>
       </StaggerItem>
+      )}
 
       {frost && (
         <StaggerItem>
@@ -193,6 +165,22 @@ export function GardenToday({
         <StaggerItem>
           <Callout tone="neutral" icon={CloudRain} title={t("garden.rainTitle")}>
             {t("garden.rainText", { date: fmt(rain.date), mm: Math.round(rain.rain) })}
+          </Callout>
+        </StaggerItem>
+      )}
+
+      {heat && (
+        <StaggerItem>
+          <Callout tone="warning" icon={Sun} title={t("garden.heatTitle")}>
+            {t("garden.heatText", { date: fmt(heat.date), max: Math.round(heat.max) })}
+          </Callout>
+        </StaggerItem>
+      )}
+
+      {dry && (
+        <StaggerItem>
+          <Callout tone="neutral" icon={Sun} title={t("garden.dryTitle")}>
+            {t("garden.dryText", { n: days.length })}
           </Callout>
         </StaggerItem>
       )}

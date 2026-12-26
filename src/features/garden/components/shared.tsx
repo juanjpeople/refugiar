@@ -197,6 +197,10 @@ export interface GardenUI {
   editRoutine: (id: string) => void;
   record: (editor: Editor, parentId: string, options?: { id?: string; prefill?: Record<string, unknown> }) => void;
   move: (lotId: string) => void;
+  /** Mover una maceta, un macetero o un almácigo a otro lugar. */
+  movePlace: (placeId: string) => void;
+  /** Anotar algo en un toque: qué se hizo y dónde. */
+  log: (parentId?: string) => void;
   stage: (lotId: string) => void;
   water: (parentId: string) => void;
   done: (routine: GardenRow<Routine>) => void;
