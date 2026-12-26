@@ -63,14 +63,16 @@ function plain(value: string) {
  * Todo lo plantado, agrupado por lugar. Los lugares adentro de otro (macetas en un macetero)
  * van debajo, con sangría. Tocar un lugar o una planta abre su ficha.
  */
-export function PlantList() {
+export function PlantList({ simple = false }: { simple?: boolean }) {
   const { t, locale } = useI18n();
   const { token } = theme.useToken();
   const ui = useGardenUI();
   const { rows } = ui;
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("active");
-  const [view, setView] = useState<ViewMode>("cards");
+  const [chosenView, setView] = useState<ViewMode>("cards");
+  // En la portada: la lista por lugar, sin vistas ni filtros (están en Más → Plantas).
+  const view = simple ? "list" : chosenView;
   const [map, setMap] = useState(false);
   const today = dayjs().format("YYYY-MM-DD");
   const places = rows.filter((r): r is GardenRow<Bed> => r.kind === "bed");
@@ -218,6 +220,7 @@ export function PlantList() {
 
   return (
     <Flex vertical gap={token.margin}>
+      {(!simple || lots.length > 8) && (
       <Flex gap={token.marginXS} wrap align="center">
         <Input.Search
           allowClear
@@ -227,6 +230,7 @@ export function PlantList() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
+        {!simple && (
         <Segmented
           value={view}
           onChange={(v) => setView(v as ViewMode)}
@@ -235,12 +239,15 @@ export function PlantList() {
             { value: "list", icon: <List aria-hidden />, label: t("garden.viewList") },
           ]}
         />
-        {measured.length > 0 && (
+        )}
+        {!simple && measured.length > 0 && (
           <Button icon={<MapIcon />} onClick={() => setMap(true)}>
             {t("garden.mapView")}
           </Button>
         )}
       </Flex>
+      )}
+      {!simple && (
       <FilterChips
         label={t("garden.tabPlants")}
         value={filter}
@@ -250,6 +257,7 @@ export function PlantList() {
           label: t(`garden.plantsFilter.${value}`),
         }))}
       />
+      )}
       {places.length === 0 ? (
         <Card>
           <EmptyState

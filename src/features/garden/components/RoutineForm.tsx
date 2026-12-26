@@ -10,7 +10,7 @@ import { useCurrentUser } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { formatUnit } from "@/features/inventory/format";
 import { crops, findCrop, sowingMonths } from "../crops";
-import { areaM2, tasks, treatmentCategories, type GardenRow, type Product, type Routine, type Task } from "../domain";
+import { areaM2, tasksFor, treatmentCategories, type GardenRow, type Product, type Routine, type Task } from "../domain";
 import { addGardenRecord, removeRoutine } from "../service";
 import { MonthsInput, packetLeft, TASK_META, targetName, useGardenUI } from "./shared";
 
@@ -153,7 +153,7 @@ export function RoutineForm({
               setTask(next);
               if (next === "sow" && crop) form.setFieldValue("months", sowingMonths(crop, ui.region));
             }}
-            options={tasks.map((value) => {
+            options={tasksFor(ui.rows, parent).concat(initial?.task === "mow" && !tasksFor(ui.rows, parent).includes("mow") ? ["mow"] : []).map((value) => {
               const Icon = TASK_META[value].icon;
               return { value, label: t(TASK_META[value].label), color: TASK_META[value].color, icon: <Icon aria-hidden /> };
             })}

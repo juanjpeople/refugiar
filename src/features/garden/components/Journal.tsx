@@ -63,29 +63,36 @@ export function Journal({ entries, cover, onCover }: { entries: GardenRow<Care>[
     const row = ui.rows.find((r) => r.id === id);
     return row?.kind === "bed" ? row.name : "";
   };
+  // Solo los filtros de lo que hay en esta bitácora: sin cortes de pasto, no hay chip de pasto.
+  const all: { value: Filter; label: string; color?: "blue" | "gold" | "green" }[] = [
+    { value: "all", label: t("garden.filterAll") },
+    { value: "water", label: t("garden.filterWater"), color: "blue" },
+    { value: "apply", label: t("garden.filterApply"), color: "gold" },
+    { value: "mow", label: t("garden.filterMow"), color: "green" },
+    { value: "pick", label: t("garden.filterPick"), color: "green" },
+    { value: "photo", label: t("garden.filterPhoto") },
+    { value: "other", label: t("garden.filterOther") },
+  ];
+  const chips = all.filter(
+    (chip) => chip.value === "all" || entries.some((e) => (chip.value === "other" ? !MAIN.includes(e.action) : e.action === chip.value)),
+  );
   const visible = entries.filter((e) =>
     filter === "all" ? true : filter === "other" ? !MAIN.includes(e.action) : e.action === filter,
   );
 
   return (
     <Flex vertical gap={token.marginSM}>
-      <FilterChips
-        label={t("garden.care")}
-        value={filter}
-        onChange={(value) => {
-          setFilter(value);
-          setLimit(20);
-        }}
-        options={[
-          { value: "all", label: t("garden.filterAll") },
-          { value: "water", label: t("garden.filterWater"), color: "blue" },
-          { value: "apply", label: t("garden.filterApply"), color: "gold" },
-          { value: "mow", label: t("garden.filterMow"), color: "green" },
-          { value: "pick", label: t("garden.filterPick"), color: "green" },
-          { value: "photo", label: t("garden.filterPhoto") },
-          { value: "other", label: t("garden.filterOther") },
-        ]}
-      />
+      {chips.length > 2 && (
+        <FilterChips
+          label={t("garden.care")}
+          value={filter}
+          onChange={(value) => {
+            setFilter(value);
+            setLimit(20);
+          }}
+          options={chips}
+        />
+      )}
       {visible.length === 0 ? (
         <Card size="small">
           <EmptyState icon={History} title={t("garden.emptyCare")} />
@@ -124,7 +131,11 @@ export function Journal({ entries, cover, onCover }: { entries: GardenRow<Care>[
                 </Flex>
                 {entry.action === "move" && (
                   <Typography.Text>
-                    {t("garden.moveFromTo", { from: placeName(entry.fromPlace), to: placeName(entry.toPlace) })}
+                    {entry.fromPlace && entry.toPlace
+                      ? t("garden.moveFromTo", { from: placeName(entry.fromPlace), to: placeName(entry.toPlace) })
+                      : entry.toPlace
+                        ? t("garden.moveInto", { to: placeName(entry.toPlace) })
+                        : t("garden.moveOutOf", { from: placeName(entry.fromPlace) })}
                   </Typography.Text>
                 )}
                 {entry.volumeLiters != null && (

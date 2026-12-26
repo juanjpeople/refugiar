@@ -1,12 +1,12 @@
 "use client";
 
-import { App, Button, Card, Checkbox, Dropdown, Flex, Input, Modal, Segmented, Select, Spin, Switch, Tabs, Typography, theme } from "antd";
+import { App, Button, Card, Checkbox, Flex, Input, Modal, Select, Spin, Switch, Tabs, Typography, theme } from "antd";
 import dayjs from "dayjs";
-import { BookOpen, CalendarDays, FlaskConical, ListChecks, Plus, Scale, Sprout, Users } from "lucide-react";
+import { Ellipsis, FlaskConical, ListChecks, Plus, Sprout, Users } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useRef, useState, type ReactNode } from "react";
 import { Reveal } from "@/components/motion";
-import { Callout, PageHeader } from "@/components/ui";
+import { Callout, PageHeader, SectionHeader } from "@/components/ui";
 import { useI18n } from "@/i18n";
 import type { Locale } from "@/i18n/config";
 import { can } from "@/lib/auth/permissions";
@@ -23,7 +23,8 @@ import { GardenLibrary } from "./GardenLibrary";
 import { GardenReview } from "./GardenReview";
 import { GardenToday } from "./GardenToday";
 import { PlaceForm } from "./PlaceForm";
-import { MoveForm, PlantForm } from "./PlantForm";
+import { LogForm } from "./LogForm";
+import { MoveForm, MovePlaceForm, PlantForm } from "./PlantForm";
 import { PlantList } from "./PlantList";
 import { RecordForm, type Editor } from "./RecordForm";
 import { RoutineForm } from "./RoutineForm";
@@ -31,8 +32,8 @@ import { GardenContext, type GardenUI, type PlantPrefill } from "./shared";
 import { SupplyForm } from "./SupplyForm";
 import { SupplyList } from "./SupplyList";
 
-type Tab = "today" | "plants" | "supplies" | "guide";
-type GuideView = "calendar" | "library" | "review";
+type Tab = "today" | "more";
+type MoreView = "plants" | "supplies" | "calendar" | "library" | "review";
 type Dialog =
   | { kind: "plant"; id?: string; prefill?: PlantPrefill }
   | { kind: "place"; id?: string; prefill?: { within?: string; areaType?: AreaType } }
@@ -40,6 +41,8 @@ type Dialog =
   | { kind: "supply"; id?: string }
   | { kind: "record"; editor: Editor; parent: string; id?: string; prefill?: Record<string, unknown> }
   | { kind: "move"; lotId: string }
+  | { kind: "movePlace"; placeId: string }
+  | { kind: "log"; parent?: string }
   | { kind: "stage"; lotId: string; stage: Stage; date: string; markTransplant: boolean }
   | { kind: "helpers" };
 
@@ -57,8 +60,8 @@ function GardenDashboard({ initialId }: { initialId: string }) {
   const actor = useCurrentUser();
   const members = useMembersStore((s) => s.members);
   const rows = useGarden();
-  const [tab, setTab] = useState<Tab>(initialId ? "plants" : "today");
-  const [guideView, setGuideView] = useState<GuideView>("calendar");
+  const [tab, setTab] = useState<Tab>("today");
+  const [moreView, setMoreView] = useState<MoreView>("plants");
   const [detail, setDetail] = useState<string | undefined>(initialId || undefined);
   const [dialog, setDialog] = useState<Dialog>();
   const [cameraFile, setCameraFile] = useState<File>();
@@ -147,6 +150,8 @@ function GardenDashboard({ initialId }: { initialId: string }) {
     },
     record,
     move: (lotId) => setDialog({ kind: "move", lotId }),
+    movePlace: (placeId) => setDialog({ kind: "movePlace", placeId }),
+    log: (parent) => setDialog({ kind: "log", parent }),
     stage: (lotId) => {
       const lot = rows.find((r): r is GardenRow<Lot> => r.kind === "lot" && r.id === lotId);
       if (!lot) return;
@@ -211,31 +216,11 @@ function GardenDashboard({ initialId }: { initialId: string }) {
             title={t("garden.title")}
             description={t("garden.description")}
             extra={
-              <Flex gap={token.marginXS} wrap>
-                {actor.role === "admin" && kids.length > 0 && (
-                  <Button icon={<Users aria-hidden />} onClick={() => setDialog({ kind: "helpers" })}>
-                    {t("garden.helpers")}
-                  </Button>
-                )}
-                {manage && (
-                  <Dropdown
-                    trigger={["click"]}
-                    menu={{
-                      items: addMenu,
-                      onClick: ({ key }) => {
-                        if (key === "plant") ui.addPlant();
-                        else if (key === "place") ui.addPlace();
-                        else if (key === "supply") ui.addSupply();
-                        else record("packet", "");
-                      },
-                    }}
-                  >
-                    <Button type="primary" icon={<Plus aria-hidden />}>
-                      {t("garden.add")}
-                    </Button>
-                  </Dropdown>
-                )}
-              </Flex>
+              (manage || helper) && (
+                <Button type="primary" size="large" icon={<Plus aria-hidden />} onClick={() => ui.log()}>
+                  {t("garden.log.button")}
+                </Button>
+              )
             }
           />
 
@@ -246,34 +231,68 @@ function GardenDashboard({ initialId }: { initialId: string }) {
               {
                 key: "today",
                 label: <TabLabel icon={<ListChecks aria-hidden />} text={t("garden.tabToday")} />,
-                children: <GardenToday openCalendar={() => setTab("guide")} openSupplies={() => setTab("supplies")} />,
+                children: (
+                  <Flex vertical gap={token.marginLG}>
+                    <GardenToday
+                      openCalendar={() => {
+                        setMoreView("calendar");
+                        setTab("more");
+                      }}
+                      openSupplies={() => {
+                        setMoreView("supplies");
+                        setTab("more");
+                      }}
+                    />
+                    <Flex vertical gap={token.marginSM}>
+                      <SectionHeader icon={Sprout} color="green" title={t("garden.myPlants")} />
+                      <PlantList simple />
+                    </Flex>
+                  </Flex>
+                ),
               },
               {
-                key: "plants",
-                label: <TabLabel icon={<Sprout aria-hidden />} text={t("garden.tabPlants")} />,
-                children: <PlantList />,
-              },
-              {
-                key: "supplies",
-                label: <TabLabel icon={<FlaskConical aria-hidden />} text={t("garden.tabSupplies")} />,
-                children: <SupplyList />,
-              },
-              {
-                key: "guide",
-                label: <TabLabel icon={<CalendarDays aria-hidden />} text={t("garden.tabGuide")} />,
+                key: "more",
+                label: <TabLabel icon={<Ellipsis aria-hidden />} text={t("garden.tabMore")} />,
                 children: (
                   <Flex vertical gap={token.margin}>
-                    <Segmented
-                      block
-                      value={guideView}
-                      onChange={(value) => setGuideView(value as GuideView)}
+                    <Select
+                      aria-label={t("garden.tabMore")}
+                      value={moreView}
+                      onChange={(value) => setMoreView(value)}
                       options={[
-                        { value: "calendar", icon: <CalendarDays aria-hidden />, label: t("garden.guideCalendar") },
-                        { value: "library", icon: <BookOpen aria-hidden />, label: t("garden.guideLibrary") },
-                        { value: "review", icon: <Scale aria-hidden />, label: t("garden.guideReview") },
+                        { value: "plants", label: t("garden.morePlants") },
+                        { value: "supplies", label: t("garden.tabSupplies") },
+                        { value: "calendar", label: t("garden.guideCalendar") },
+                        { value: "library", label: t("garden.guideLibrary") },
+                        { value: "review", label: t("garden.guideReview") },
                       ]}
                     />
-                    {guideView === "calendar" && (
+                    {manage && (
+                      <Flex gap={token.marginXS} wrap>
+                        {addMenu.map((item) => (
+                          <Button
+                            key={item.key}
+                            icon={item.icon}
+                            onClick={() => {
+                              if (item.key === "plant") ui.addPlant();
+                              else if (item.key === "place") ui.addPlace();
+                              else if (item.key === "supply") ui.addSupply();
+                              else record("packet", "");
+                            }}
+                          >
+                            {item.label}
+                          </Button>
+                        ))}
+                        {actor.role === "admin" && kids.length > 0 && (
+                          <Button icon={<Users aria-hidden />} onClick={() => setDialog({ kind: "helpers" })}>
+                            {t("garden.helpers")}
+                          </Button>
+                        )}
+                      </Flex>
+                    )}
+                    {moreView === "plants" && <PlantList />}
+                    {moreView === "supplies" && <SupplyList />}
+                    {moreView === "calendar" && (
                       <CalendarGuide
                         windows={rows.filter((r) => r.kind === "window")}
                         edit={(id) => record("window", "", { id })}
@@ -283,14 +302,14 @@ function GardenDashboard({ initialId }: { initialId: string }) {
                         onSow={manage ? (c, continuous) => ui.addPlant({ species: c.name[lang], continuous }) : undefined}
                       />
                     )}
-                    {guideView === "library" && (
+                    {moreView === "library" && (
                       <GardenLibrary
                         rows={rows}
                         manage={manage}
                         edit={(mode, id, prefill) => record(mode, "", { id, prefill })}
                       />
                     )}
-                    {guideView === "review" && (
+                    {moreView === "review" && (
                       <GardenReview rows={rows} author={(id) => members?.find((m) => m.id === id)?.name ?? id} />
                     )}
                   </Flex>
@@ -372,6 +391,10 @@ function GardenDashboard({ initialId }: { initialId: string }) {
           }}
         />
       )}
+      {dialog?.kind === "movePlace" && find(dialog.placeId, "bed") && (
+        <MovePlaceForm place={find(dialog.placeId, "bed")!} close={close} onSaved={close} />
+      )}
+      {dialog?.kind === "log" && <LogForm parent={dialog.parent} close={close} />}
       {dialog?.kind === "stage" && (
         <Modal
           open

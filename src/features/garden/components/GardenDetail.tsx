@@ -27,11 +27,13 @@ import { useCurrentUser } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { findCrop } from "../crops";
 import {
+  actionsFor,
   ancestors,
   areaM2,
   coverEntry,
   expectedHarvest,
   harvestDate,
+  isMovable,
   isPerennial,
   type Bed,
   type Care,
@@ -155,6 +157,15 @@ function Routines({ parent, routines, suggestions }: { parent: string; routines:
   const ui = useGardenUI();
   const title = useRoutineTitle();
   const missing = suggestions.filter((s) => !routines.some((r) => r.task === s.task && (s.task !== "sow" || r.species === s.species)));
+  // Sin rutinas ni sugerencias, no hay sección: solo el botón para la primera.
+  if (routines.length === 0 && (!ui.manage || missing.length === 0))
+    return ui.manage ? (
+      <Flex>
+        <Button icon={<Plus />} onClick={() => ui.addRoutine(parent)}>
+          {t("garden.addRoutine")}
+        </Button>
+      </Flex>
+    ) : null;
   return (
     <Section
       title={t("garden.routinesTitle")}
@@ -166,11 +177,7 @@ function Routines({ parent, routines, suggestions }: { parent: string; routines:
         )
       }
     >
-      {routines.length > 0 ? (
-        <RoutineRows routines={routines} />
-      ) : (
-        <Typography.Text type="secondary">{t("garden.routinesEmpty")}</Typography.Text>
-      )}
+      {routines.length > 0 && <RoutineRows routines={routines} />}
       {ui.manage && missing.length > 0 && (
         <Flex vertical gap={token.marginXS}>
           <Typography.Text type="secondary">{t("garden.suggestedHint")}</Typography.Text>
@@ -227,6 +234,8 @@ function PlaceBody({ place, cover }: { place: GardenRow<Bed>; cover?: string }) 
     .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
   const m2 = areaM2(place);
   const today = dayjs().format("YYYY-MM-DD");
+  const can = actionsFor(rows, place.id);
+  const more = can.filter((a) => a !== "water" && a !== "photo" && a !== "apply" && a !== "mow");
   const lotRow = (lot: GardenRow<Lot>, index: number, last: boolean) => {
     const expected = expectedHarvest(lot);
     return (
@@ -269,7 +278,7 @@ function PlaceBody({ place, cover }: { place: GardenRow<Bed>; cover?: string }) 
               {t("garden.mow")}
             </Button>
           )}
-          {ui.manage && (
+          {ui.manage && can.includes("apply") && (
             <Button icon={<FlaskConical />} onClick={() => ui.record("apply", place.id)}>
               {t("garden.applyAction")}
             </Button>
@@ -277,7 +286,12 @@ function PlaceBody({ place, cover }: { place: GardenRow<Bed>; cover?: string }) 
           <Button icon={<Camera />} onClick={() => ui.record("photo", place.id)}>
             {t("garden.photo")}
           </Button>
-          {ui.manage && <MoreActions parent={place.id} items={["note", "pest", "prune", "thin", ...(lawn ? [] : ["mow" as const])]} />}
+          {ui.manage && isMovable(place) && (
+            <Button icon={<ArrowRightLeft />} onClick={() => ui.movePlace(place.id)}>
+              {t("garden.movePlaceAction")}
+            </Button>
+          )}
+          {ui.manage && more.length > 0 && <MoreActions parent={place.id} items={more} />}
         </Flex>
       )}
 
@@ -287,7 +301,16 @@ function PlaceBody({ place, cover }: { place: GardenRow<Bed>; cover?: string }) 
         suggestions={placeSuggestions(place.areaType).map((s) => ({ ...s, parent: place.id }))}
       />
 
-      {!lawn || lots.length > 0 ? (
+      {lots.length === 0 ? (
+        ui.manage &&
+        !lawn && (
+          <Flex>
+            <Button icon={<Sprout />} onClick={() => ui.addPlant({ placeId: place.id })}>
+              {t("garden.addHere")}
+            </Button>
+          </Flex>
+        )
+      ) : (
         <Section
           title={t("garden.detailPlants")}
           extra={
@@ -298,10 +321,8 @@ function PlaceBody({ place, cover }: { place: GardenRow<Bed>; cover?: string }) 
             )
           }
         >
-          {active.length > 0 ? (
+          {active.length > 0 && (
             <Card styles={{ body: { padding: 0 } }}>{active.map((lot, i) => lotRow(lot, i, i === active.length - 1))}</Card>
-          ) : (
-            <Typography.Text type="secondary">{t("garden.placeEmptyRow")}</Typography.Text>
           )}
           {finished.length > 0 && (
             <Collapse
@@ -320,9 +341,17 @@ function PlaceBody({ place, cover }: { place: GardenRow<Bed>; cover?: string }) 
             />
           )}
         </Section>
-      ) : null}
+      )}
 
-      {(inner.length > 0 || place.areaType === "planter") && (
+      {inner.length === 0 && place.areaType === "planter" && ui.manage && (
+        <Flex>
+          <Button icon={<Plus />} onClick={() => ui.addPlace({ within: place.id, areaType: "pot" })}>
+            {t("garden.addPlaceInside")}
+          </Button>
+        </Flex>
+      )}
+
+      {inner.length > 0 && (
         <Section
           title={t("garden.detailInside")}
           extra={
@@ -333,8 +362,7 @@ function PlaceBody({ place, cover }: { place: GardenRow<Bed>; cover?: string }) 
             )
           }
         >
-          {inner.length > 0 ? (
-            <Card styles={{ body: { padding: 0 } }}>
+          <Card styles={{ body: { padding: 0 } }}>
               {inner.map((p, i) => {
                 const meta = placeMeta(p.areaType);
                 const plants = rows.filter((r): r is GardenRow<Lot> => r.kind === "lot" && r.parent === p.id && r.stage !== "finished");
@@ -367,18 +395,17 @@ function PlaceBody({ place, cover }: { place: GardenRow<Bed>; cover?: string }) 
                   />
                 );
               })}
-            </Card>
-          ) : (
-            <Typography.Text type="secondary">{t("garden.insideEmpty")}</Typography.Text>
-          )}
+          </Card>
         </Section>
       )}
 
       <PhotoTimeline entries={cares} />
 
-      <Section title={t("garden.care")}>
-        <Journal entries={cares} cover={cover} onCover={(photoId) => ui.run(() => setCover(actor, place.id, photoId))} />
-      </Section>
+      {cares.length > 0 && (
+        <Section title={t("garden.care")}>
+          <Journal entries={cares} cover={cover} onCover={(photoId) => ui.run(() => setCover(actor, place.id, photoId))} />
+        </Section>
+      )}
 
       <Section
         title={t("garden.detailInfo")}
@@ -463,7 +490,8 @@ function PlantBody({ lot, cover }: { lot: GardenRow<Lot>; cover?: string }) {
     .sort((a, b) => a.createdAt - b.createdAt);
   const start = lot.propagation ? t(`garden.start.${lot.propagation}`) : t("garden.sown");
   const suggestions = plantSuggestions(lot, ui.region).map((s) => ({ ...s, parent: s.task === "sow" ? lot.parent : lot.id }));
-  const extra: Editor[] = ["note", "pest", "prune", "thin", ...(picks.length ? (["taste"] as const) : [])];
+  const can = actionsFor(rows, lot.id);
+  const extra: Editor[] = can.filter((a) => a !== "water" && a !== "photo" && a !== "pick" && a !== "apply");
   const elapsed = Math.max(0, dayjs(today).diff(dayjs(lot.date), "day"));
   const pct = !perennial && lot.days > 0 ? Math.min(100, Math.round((elapsed / lot.days) * 100)) : undefined;
 
@@ -530,7 +558,7 @@ function PlantBody({ lot, cover }: { lot: GardenRow<Lot>; cover?: string }) {
               <Button icon={<ArrowRightLeft />} onClick={() => ui.move(lot.id)}>
                 {t("garden.moveAction")}
               </Button>
-              <MoreActions parent={lot.id} items={extra} />
+              {extra.length > 0 && <MoreActions parent={lot.id} items={extra} />}
             </>
           )}
         </Flex>
@@ -565,9 +593,11 @@ function PlantBody({ lot, cover }: { lot: GardenRow<Lot>; cover?: string }) {
 
       <PhotoTimeline entries={history} />
 
-      <Section title={t("garden.care")}>
-        <Journal entries={history} cover={cover} onCover={(photoId) => ui.run(() => setCover(actor, lot.id, photoId))} />
-      </Section>
+      {history.length > 0 && (
+        <Section title={t("garden.care")}>
+          <Journal entries={history} cover={cover} onCover={(photoId) => ui.run(() => setCover(actor, lot.id, photoId))} />
+        </Section>
+      )}
 
       {crop && !finished && (
         <Section
