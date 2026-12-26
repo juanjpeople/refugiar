@@ -131,12 +131,46 @@ async function openWithPassword(encKey: CryptoKey): Promise<CloudSession> {
   return sessionFrom(me, await unlockIdentity(me.keys, encKey));
 }
 
+/**
+ * Las contraseñas de antes del cambio de nombre (octubre de 2026) se derivaron con la etiqueta
+ * `opendomus`. Si la actual no entra, se prueba con esa; al entrar, se vuelve a cifrar todo con la
+ * actual, así la próxima vez entra al primer intento. Cada prueba cuenta para el límite de intentos.
+ */
+const PASSWORD_PREFIXES: LabelPrefix[] = ["refugiar", "opendomus"];
+
 /** Entra en un dispositivo: la contraseña abre la identidad guardada (cifrada) en la nube. */
 export async function signIn(input: { email: string; password: string }): Promise<SignInResult> {
-  const keys = await derivePasswordKeys(input.email, input.password);
-  const result = await api<{ twoFactorRedirect?: boolean }>("POST", "/auth/sign-in/email", { email: input.email.trim(), password: keys.authKey });
-  if (result?.twoFactorRedirect) return { secondStep: { finish: () => openWithPassword(keys.encKey) } };
-  return { session: await openWithPassword(keys.encKey) };
+  for (const [index, prefix] of PASSWORD_PREFIXES.entries()) {
+    const keys = await derivePasswordKeys(input.email, input.password, undefined, prefix);
+    let result: { twoFactorRedirect?: boolean } | undefined;
+    try {
+      result = await api<{ twoFactorRedirect?: boolean }>("POST", "/auth/sign-in/email", { email: input.email.trim(), password: keys.authKey });
+    } catch (error) {
+      const wrong = error instanceof CloudError && error.code === "INVALID_EMAIL_OR_PASSWORD";
+      if (!wrong || index === PASSWORD_PREFIXES.length - 1) throw error;
+      continue;
+    }
+    const finish = async () => {
+      const session = await openWithPassword(keys.encKey);
+      if (prefix !== "refugiar") await upgradePassword(input.email, input.password, keys);
+      return session;
+    };
+    if (result?.twoFactorRedirect) return { secondStep: { finish } };
+    return { session: await finish() };
+  }
+  throw new CloudError("INVALID_EMAIL_OR_PASSWORD", 401);
+}
+
+/** Pasa una contraseña de la época de OpenDomus a la etiqueta actual (misma contraseña, mismas claves). */
+async function upgradePassword(email: string, password: string, old: { authKey: string; encKey: CryptoKey }) {
+  try {
+    const fresh = await derivePasswordKeys(email, password);
+    const me = await api<MeResponse>("GET", "/me");
+    const privateKeys = await rewrapIdentity(me.keys!.privateKeys, old.encKey, fresh.encKey);
+    await api("POST", "/account/password", { currentPassword: old.authKey, newPassword: fresh.authKey, privateKeys });
+  } catch {
+    // Si falla, la sesión ya está abierta y la próxima entrada vuelve a probar con la etiqueta vieja.
+  }
 }
 
 /** ¿Este navegador puede usar llaves de acceso? */
